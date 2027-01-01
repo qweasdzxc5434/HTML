@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HTML · 单文件作品导航</title>
+<meta name="description" content="分享一些有趣、实用的单文件 HTML：方程求解器、碎星录、鹈鹕骑自行车。点开即玩，无需安装。">
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f6f7f9; --card: #ffffff; --text: #1c1e21; --muted: #65676b;
+    --line: #e4e6eb; --accent: #12a3b0; --accent-ink: #ffffff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #111417; --card: #1a1f24; --text: #e8eaed; --muted: #9aa0a6; --line: #2a3138; }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+    line-height: 1.65; -webkit-text-size-adjust: 100%;
+  }
+  main { max-width: 680px; margin: 0 auto; padding: 28px 16px 40px; }
+  h1 { font-size: 1.7rem; margin: 0 0 4px; letter-spacing: .02em; }
+  .lead { color: var(--muted); margin: 0 0 22px; font-size: .95rem; }
+  .list { display: grid; gap: 14px; }
+  .work {
+    display: block; text-decoration: none; color: inherit;
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 16px 16px 14px; transition: border-color .15s, transform .15s;
+  }
+  .work:active { transform: scale(.99); }
+  .work:hover { border-color: var(--accent); }
+  .work h2 { font-size: 1.15rem; margin: 0 0 6px; }
+  .work p { margin: 0 0 10px; font-size: .92rem; color: var(--muted); }
+  .meta { display: flex; flex-wrap: wrap; gap: 6px; font-size: .78rem; }
+  .tag {
+    padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted);
+  }
+  .tag.hot { border-color: transparent; background: var(--accent); color: var(--accent-ink); }
+  .note {
+    margin-top: 26px; padding: 14px 16px; border-left: 4px solid var(--accent);
+    background: var(--card); border-radius: 10px; font-size: .86rem; color: var(--muted);
+  }
+  .note strong { color: var(--text); }
+  .note p { margin: 0 0 8px; }
+  .note p:last-child { margin: 0; }
+  footer { margin-top: 22px; font-size: .82rem; color: var(--muted); text-align: center; }
+  footer a { color: var(--accent); text-decoration: none; }
+  footer a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+<main>
+  <h1>HTML</h1>
+  <p class="lead">分享一些有趣、实用的单文件 HTML · 点开即玩，无需安装</p>
+
+  <div class="list">
+    <a class="work" href="方程求解器V6.html">
+      <h2>方程求解器V6</h2>
+      <p>纯离线的数学方程计算器：一元一至百次方程（含复根）、方程组、不定方程、常微分方程初值问题，带分步过程和图像。</p>
+      <div class="meta"><span class="tag hot">点开就能用</span><span class="tag">约 109 KB</span><span class="tag">可离线</span><span class="tag">手机可用</span></div>
+    </a>
+    <a class="work" href="碎星录v2.html">
+      <h2>碎星录v2</h2>
+      <p>低多边形 3D 动作冒险小游戏：扮演守灯人学徒「岚」闯过森林、沙漠、雪山、深渊四章，打首领、选结局。</p>
+      <div class="meta"><span class="tag hot">点开就能玩</span><span class="tag">约 200 KB</span><span class="tag">需联网</span><span class="tag">手机触控</span></div>
+    </a>
+    <a class="work" href="鹈鹕骑自行车.html">
+      <h2>鹈鹕骑自行车</h2>
+      <p>可交互的 3D 小场景：戴黄头盔、系红围巾的鹈鹕骑青色自行车行在海边公路上，能旋转缩放、切换昼夜配色、按 B 响铃。</p>
+      <div class="meta"><span class="tag hot">点开就能玩</span><span class="tag">约 56 KB</span><span class="tag">需联网</span><span class="tag">手机可用</span></div>
+    </a>
+  </div>
+
+  <div class="note">
+    <p><strong>⚠️ 娱乐项目声明</strong></p>
+    <p>本页作品均为娱乐项目，仅供学习与消遣。仓库作者并不会写代码，但对 HTML 这种使用方便的语言有很大兴趣，因此让 AI 帮忙开发了一些完整作品。所有作品均由 AI 独立完成（Claude Sonnet 5.5），作者只提出想法并做测试。代码可能有 bug，欢迎提 Issue，但不保证修复。</p>
+  </div>
+
+  <footer>
+    所有作品采用 <a href="https://github.com/qweasdzxc5434/HTML/blob/main/LICENSE">MIT 协议</a> ·
+    <a href="https://github.com/qweasdzxc5434/HTML">GitHub 仓库</a>
+  </footer>
+</main>
+</body>
+</html>
