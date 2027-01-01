@@ -1,0 +1,1067 @@
+<!-- 娱乐项目声明：本作品为娱乐项目，仅供学习与消遣，请勿用于正式用途。作者并不会写代码，但对 HTML 这种使用方便的语言有很大兴趣，因此让 AI 帮忙开发了这个作品。本作品由 AI 独立完成：Claude Sonnet 5.5（克劳德），作者仅提出想法并测试。 -->
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>方程计算器 V6</title>
+<style>
+:root{--desk:#cbd0d8;--paper:#fcfcf8;--ink:#1f2740;--mute:#646d82;--line:#b9c2d3;--grid:#e3e9f2;--acc:#2a55a5;--err:#b83b32;--soft:#fff3c9;--red:#b83b32;--c2:#0b7d66;--c3:#a86412}
+@media(prefers-color-scheme:dark){:root{--desk:#12141a;--paper:#1f242f;--ink:#e6e8ee;--mute:#9aa3b8;--line:#465069;--grid:#2a3140;--acc:#8db2ff;--err:#ff8d82;--soft:#3d3620;--red:#ff8d82;--c2:#54c9ad;--c3:#e0a75a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--desk);color:var(--ink);font:15px/28px system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+main{display:grid;grid-template-columns:412px minmax(0,1fr);gap:24px;max-width:1180px;margin:auto;padding:20px;align-items:start}
+button{font:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #6fa8ff;outline-offset:2px}
+
+/* 计算器机身 */
+.calc{background:linear-gradient(170deg,#34436a,#222c48 60%);border-radius:26px 26px 40px 40px;padding:14px 16px 22px;box-shadow:0 2px 0 #55658f inset,0 -6px 0 #171f35 inset,0 22px 40px -18px #0009;color:#eef1f8}
+.plate{display:flex;justify-content:space-between;align-items:baseline;padding:0 6px 8px}
+.plate h1{margin:0;font:700 18px/28px "Songti SC","STSong",SimSun,serif;letter-spacing:.12em}
+.plate span{font-size:12px;color:#aab5d3}
+.lcd{background:#bccaab;color:#18220f;border-radius:10px;border:5px solid #151c30;box-shadow:0 3px 10px #0007 inset;padding:6px 10px}
+.kind{display:flex;justify-content:space-between;font-size:12px;line-height:20px;border-bottom:1px solid #18220f33}
+#in{display:block;width:100%;height:78px;resize:none;border:0;background:transparent;color:inherit;font:20px/26px ui-monospace,Menlo,Consolas,monospace;padding:4px 0;caret-color:#18220f;outline:0}
+#in::placeholder{color:#18220f77;font-size:15px}
+.lcd:focus-within{border-color:#6fa8ff}
+#pretty{height:22px;line-height:22px;font:15px/22px "Times New Roman","Songti SC",serif;overflow:auto hidden;white-space:nowrap;opacity:.75}
+#res{border-top:1px dashed #18220f66;height:66px;overflow:auto;text-align:right;font:600 16px/22px ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;padding-top:2px}
+#jump{display:none}
+.pad{position:relative;margin-top:12px}
+.keys{display:grid;grid-template-columns:repeat(5,1fr);gap:9px 8px}
+.tools{display:grid;grid-template-columns:1.4fr 1fr 1fr 1.3fr 1.3fr 1.3fr;gap:7px;margin-bottom:11px}
+.k{position:relative;height:46px;border:0;border-radius:11px;background:#46577f;color:#fff;box-shadow:0 4px 0 #141b2f;padding:0;font-size:16px;line-height:1;user-select:none}
+.k:active{transform:translateY(3px);box-shadow:0 1px 0 #141b2f}
+.tools .k{height:30px;font-size:12px;border-radius:15px;background:#2b3655;box-shadow:0 3px 0 #141b2f;color:#cfd7ee}
+.k.n{background:#eef0ea;color:#1b2237;font-size:21px;font-weight:600}
+.k.v{font:italic 22px "Times New Roman",serif;background:#5a6d9c}
+.k.o{background:#aebbd9;color:#151d35;font-size:22px}
+.k.d{background:#c4574c;font-weight:700;font-size:14px}
+.k.go{grid-column:span 2;background:#f4bb3a;color:#241a02;font-weight:800;font-size:19px;letter-spacing:.25em}
+.k small{position:absolute;right:6px;top:3px;font:10px/1 system-ui;color:#ffd674}
+.on2 .k small{display:none}
+.tools .k.on,.on2 #shift{background:#f4bb3a;color:#241a02}
+.panel{position:absolute;inset:-4px -4px -6px;background:#eef0ea;color:#1b2237;border-radius:14px;padding:12px;overflow:auto;z-index:2;font-size:14px;line-height:24px}
+.panel h2{font-size:15px;margin:0 0 8px;display:flex;justify-content:space-between;align-items:center}
+.panel button{background:#fff;color:#1b2237;border:1px solid #b9c2d3;border-radius:8px;padding:5px 10px;line-height:22px}
+.ex{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ex button{text-align:left}
+.ex b{display:block}
+.ex span{display:block;font:12px/18px ui-monospace,Menlo,monospace;color:#646d82;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.panel label{display:flex;justify-content:space-between;align-items:center;margin:6px 0;gap:8px}
+.panel input,.panel select{font:16px/24px inherit;font-family:inherit;width:110px;padding:3px 6px;border:1px solid #b9c2d3;border-radius:6px;background:#fff;color:#1b2237}
+.panel input[type=checkbox]{width:20px;height:20px}
+[hidden]{display:none!important}
+.ubar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px;font-size:12px;line-height:18px}
+.ubar button{border:1px solid #6677a3;background:transparent;color:#e6ebf8;border-radius:13px;padding:3px 9px;line-height:18px}
+.ubar .ulab{color:#aab5d3}
+#ime[aria-pressed="true"]{background:#aebbd9;color:#151d35;border-color:#aebbd9;font-weight:700}
+#chips{display:contents}
+.chip{display:inline-flex;border-radius:13px;overflow:hidden;background:#5a6d9c}
+.ubar .chip button{border:0;border-radius:0;font:600 14px/24px ui-monospace,Menlo,monospace;padding:0 8px}
+.ubar .chip button+button{padding:0 7px 0 3px;font-weight:400;color:#cfd7ee}
+.ubar #go2{margin-left:auto;background:#f4bb3a;border-color:#f4bb3a;color:#241a02;font-weight:800;padding:3px 18px}
+#uform{display:flex;gap:6px;width:100%}
+#uform input{flex:1;min-width:0;border:0;border-radius:8px;padding:4px 8px;font-size:16px;background:#eef0ea;color:#1b2237}
+#utip{width:100%;color:#ffd674}#utip:empty{display:none}
+#utip button{margin:0 4px}
+
+/* 草稿纸 */
+.paper{min-width:0;min-height:calc(100vh - 40px);background-color:var(--paper);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;border-radius:4px;box-shadow:0 14px 30px -18px #0008;padding:28px 28px 56px 56px;position:relative}
+.paper::before{content:"";position:absolute;top:0;bottom:0;left:40px;width:2px;background:var(--err);opacity:.4}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-height:28px;margin-bottom:28px}
+.bar h2{margin:0 auto 0 0;font:700 21px/28px "Songti SC","STSong",SimSun,serif}
+.bar button{background:var(--paper);color:var(--acc);border:1.5px solid var(--acc);border-radius:6px;padding:0 12px;line-height:28px}
+.bar button:disabled{opacity:.35;cursor:default}
+#msg{width:100%;font-size:13px;color:var(--mute)}
+#msg:empty{display:none}
+#body h3{margin:28px 0 0;font:700 17px/28px "Songti SC","STSong",SimSun,serif;color:var(--acc)}
+#body h3:first-child{margin-top:0}
+#body p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+#body pre{margin:6px 0;padding:8px 12px;background:var(--paper);border:1px solid var(--line);border-radius:6px;overflow-x:auto;font:13px/22px ui-monospace,Menlo,Consolas,monospace}
+.ans{margin:28px 0;padding:10px 16px;background:var(--soft);border:2px solid var(--err);border-radius:4px}
+.ans b{color:var(--err);font-family:"Songti SC",SimSun,serif}
+.empty{color:var(--mute);max-width:30em}
+.warn{margin:0 0 28px;padding:8px 14px;border:2px solid var(--err);border-radius:4px;background:var(--paper);color:var(--err);font-weight:700}
+.note{margin:6px 0 0!important;font-size:13px;color:var(--mute)}
+.fig{margin-top:28px}.fig .head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.fig h2{margin:0;font:700 17px/28px "Songti SC","STSong",SimSun,serif;color:var(--acc)}
+.fig button{background:var(--paper);color:var(--acc);border:1px solid var(--line);border-radius:6px;padding:0 10px}
+.fig button[aria-pressed="true"]{border-color:var(--acc);font-weight:700}
+.box{position:relative;background:var(--paper);border:1px solid var(--line);border-radius:6px;margin-top:6px}
+.box canvas{display:block;width:100%;height:300px;touch-action:none;cursor:grab}
+.read{position:absolute;left:8px;top:4px;font-size:12px;color:var(--mute);pointer-events:none;background:var(--paper)}
+.zoom{position:absolute;right:6px;bottom:6px;display:flex;gap:4px}
+#fallback{width:100%;height:200px}
+@media(min-width:861px) and (min-height:720px){.calc{position:sticky;top:20px}}
+@media(max-width:860px){
+ main{grid-template-columns:minmax(0,440px);justify-content:center;padding:8px;gap:14px}
+ .paper{min-height:320px;padding:18px 14px 40px 36px}.paper::before{left:22px}
+ .calc{border-radius:20px 20px 30px 30px;padding:10px 10px 18px}
+ #jump:not([hidden]){display:inline;border:0;background:none;color:inherit;text-decoration:underline;padding:0;font-size:12px;line-height:20px}
+}
+</style>
+</head>
+<body>
+<main>
+<section class="calc" id="calc">
+ <div class="plate"><h1>方程计算器</h1><span>V6 离线可用</span></div>
+ <div class="lcd">
+  <div class="kind"><span id="kind" aria-live="polite"></span><button id="jump" hidden>看解题过程 ↓</button></div>
+  <textarea id="in" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" enterkeyhint="enter" inputmode="none" aria-label="方程输入" placeholder="用下面的键盘输入方程"></textarea>
+  <div id="pretty"></div>
+  <div id="res" aria-live="polite"></div>
+ </div>
+ <div class="ubar">
+  <button id="ime" aria-pressed="false">⌨ 输入法</button>
+  <span class="ulab">未知数：字母</span>
+  <span id="chips"></span>
+  <button id="addU" aria-expanded="false">＋未知数</button>
+  <button id="go2" hidden>求解</button>
+  <form id="uform" hidden><input id="uname" maxlength="8" placeholder="如 @、#、7z、xc" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="新的未知数"><button>添加</button></form>
+  <div id="utip" role="status"></div>
+ </div>
+ <div class="pad">
+  <div class="tools">
+   <button class="k" id="shift" aria-pressed="false">第二功能</button>
+   <button class="k" id="left" aria-label="光标左移">◀</button>
+   <button class="k" id="right" aria-label="光标右移">▶</button>
+   <button class="k" id="prev">上一题</button>
+   <button class="k" data-panel="pEx">题型</button>
+   <button class="k" data-panel="pSet">设置</button>
+  </div>
+  <div class="keys" id="keys"></div>
+  <div class="panel" id="pEx" hidden><h2>选一个题型试试<button class="close">关闭</button></h2><div class="ex" id="ex"></div></div>
+  <div class="panel" id="pSet" hidden><h2>设置与说明<button class="close">关闭</button></h2>
+   <label>求根区间起点<input id="lo" placeholder="自动"></label>
+   <label>求根区间终点<input id="hi" placeholder="自动"></label>
+   <label>微分方程终点<input id="end" placeholder="起点+5"></label>
+   <label>有效数字<select id="dig"><option>6</option><option selected>10</option><option>15</option></select></label>
+   <p><b>能解：</b>一元一至一百次方程（含复根）、分式方程、指数/对数/三角/根式/绝对值方程（实根，默认查 ±50，根少时扩到 ±100 万）、30 元以内线性方程组、8 元以内非线性方程组、二元一次不定方程、1～4 阶常微分方程初值问题。</p>
+   <p><b>不能解：</b>偏微分方程、积分方程、含字母参数的方程。</p>
+   <p><b>使用前请注意：</b><br>
+1. 数值结果有舍入误差；“未发现漏根”是程序检查的结论，不是数学证明。重要结果请代回原方程核对。<br>
+2. 超越方程只找实根，范围最多到 ±100 万；根无穷多或太密时，结果不完整。<br>
+3. 超越方程里靠得很近的根（约相差 0.0001 以内）可能被当成一个。<br>
+4. 非线性方程组的数值搜索不保证找全。<br>
+5. 不支持 1e-12 这种科学计数法（会当成 e − 12），请写 10^-12。</p>
+   <p><b>电脑键盘：</b>Enter 求解，Shift+Enter 换行。乘号可省略；三角函数用弧度；1/2x 表示 (1/2)·x，分母含 x 请写 1/(2x)。</p>
+   <p><b>自定义未知数：</b>点“＋未知数”添加，如 @、#、7z、xc。没添加时 xc 表示 x·c。要写 3 乘 7z，请输入 3×7z（直接写 37z 会当成 37·z）。添加 e 后，e 不再表示自然常数。微分方程只支持字母。</p>
+   <p><b>微分方程：</b>第一行写方程，之后每行一个初始条件。</p>
+  </div>
+ </div>
+</section>
+<section class="paper" id="paper">
+ <div class="bar"><h2>解题过程</h2><button id="copyA" disabled>复制答案</button><button id="copy" disabled>复制解题过程</button><button id="dl" disabled>下载 TXT</button><span id="msg" role="status"></span></div>
+ <div id="body"></div>
+ <textarea id="fallback" hidden readonly></textarea>
+</section>
+</main>
+<script id="core">
+"use strict";
+/* ---------- 分数 ---------- */
+const babs=a=>a<0n?-a:a;
+const gcd=(a,b)=>{a=babs(a);b=babs(b);while(b){[a,b]=[b,a%b]}return a};
+function R(n,d=1n){if(d===0n)throw Error("除数为 0");if(d<0n){n=-n;d=-d}const g=gcd(n,d)||1n;return{n:n/g,d:d/g}}
+const radd=(a,b)=>R(a.n*b.d+b.n*a.d,a.d*b.d),rneg=a=>({n:-a.n,d:a.d}),rsub=(a,b)=>radd(a,rneg(b)),
+ rmul=(a,b)=>R(a.n*b.n,a.d*b.d),rdiv=(a,b)=>R(a.n*b.d,a.d*b.n),rz=a=>a.n===0n,R0=R(0n),R1=R(1n),ri=k=>R(BigInt(k));
+function rnum(a){let n=a.n,d=a.d;const s=Math.max(n.toString(2).length,d.toString(2).length)-1000;if(s>0){n>>=BigInt(s);d>>=BigInt(s)}return Number(n)/Number(d)}
+function rdec(s){const[i,f=""]=s.split(".");return R(BigInt((i||"0")+f),10n**BigInt(f.length))}
+function rfloat(x){if(!isFinite(x))throw Error("常数超出范围");const s=x.toPrecision(17);const m=s.split("e");let r=rdec(m[0].replace("-",""));if(m[0][0]==="-")r=rneg(r);const e=+(m[1]||0);return e>=0?rmul(r,R(10n**BigInt(e))):rdiv(r,R(10n**BigInt(-e)))}
+const rs=a=>(a.d===1n?""+a.n:a.n+"/"+a.d).replace(/-/g,"−");
+
+/* ---------- 解析 ---------- */
+const FN={sin:Math.sin,cos:Math.cos,tan:Math.tan,asin:Math.asin,acos:Math.acos,atan:Math.atan,arcsin:Math.asin,arccos:Math.acos,arctan:Math.atan,sinh:Math.sinh,cosh:Math.cosh,tanh:Math.tanh,ln:Math.log,lg:Math.log10,log:Math.log10,log10:Math.log10,log2:Math.log2,exp:Math.exp,sqrt:Math.sqrt,cbrt:Math.cbrt,abs:Math.abs};
+const FNAMES=Object.keys(FN).sort((a,b)=>b.length-a.length);
+const SUP="⁰¹²³⁴⁵⁶⁷⁸⁹";
+let CUSTOM=[];
+const PH=0xE000;
+function matchCustom(s,i){let best=-1;CUSTOM.forEach((n,k)=>{if(s.startsWith(n,i)&&(best<0||n.length>CUSTOM[best].length)&&!(/\d$/.test(n)&&/[\d.]/.test(s[i+n.length]||"")))best=k});
+ if(best<0)return null;const f=FNAMES.find(f=>s.slice(i).toLowerCase().startsWith(f));return f&&f.length>=CUSTOM[best].length?null:{v:String.fromCharCode(PH+best),len:CUSTOM[best].length}}
+/* 把内部占位符换回用户的符号，必要时补“·”避免歧义 */
+const back=s=>s.replace(/[-]/g,(c,o,str)=>{const n=CUSTOM[c.charCodeAt(0)-PH],p=str[o-1]||"";return(/[-⁰¹²³⁴-⁹a-zA-Z]/.test(p)||(/^\d/.test(n)&&/[\d)]/.test(p))?"·":"")+n});
+function normalize(s){return s.replace(/……|…/g,"^").replace(/——/g,"-").replace(/。/g,".").replace(/‘/g,"'").replace(/[“”"]/g,"''").replace(/[！-～]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/[−–—]/g,"-").replace(/[×·⋅]/g,"*").replace(/÷/g,"/").replace(/\*\*/g,"^").replace(/π/g,"pi").replace(/[\[{【]/g,"(").replace(/[\]}】]/g,")").replace(/[’′]/g,"'").replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g,m=>"^("+[...m].map(c=>SUP.indexOf(c)).join("")+")")}
+function lex(s){const t=[];let i=0;while(i<s.length){const c=s[i],r=s.slice(i);let m;
+ if(/\s/.test(c)){i++;continue}
+ const cu=matchCustom(s,i);if(cu){t.push({k:"var",v:cu.v});i+=cu.len;continue}
+ if(m=r.match(/^(\d+\.?\d*|\.\d+)/)){t.push({k:"num",v:m[0]});i+=m[0].length;continue}
+ if(c==="√"){t.push({k:"fn",v:"sqrt"});i++;continue}
+ if(/[a-zA-Z]/.test(c)){const f=FNAMES.find(f=>r.toLowerCase().startsWith(f));if(f){t.push({k:"fn",v:f});i+=f.length;continue}
+  if(/^pi/i.test(r)){t.push({k:"const",v:"pi"});i+=2;continue}
+  m=r.match(/^[a-zA-Z](_?\d+)?/);t.push(m[0]==="e"?{k:"const",v:"e"}:{k:"var",v:m[0]});i+=m[0].length;continue}
+ if("+-*/^()=|".includes(c)){t.push({k:c});i++;continue}
+ throw Error("“"+c+"”还不是未知数，点屏幕下方的“＋未知数”添加后即可使用")}
+ return t}
+function parseExpr(str){const t=lex(str);let p=0,inAbs=0;
+ const peek=()=>t[p]?.k,eat=k=>{if(peek()!==k)throw Error("表达式不完整或括号不匹配（缺少 "+k+"）");p++};
+ const starts=()=>["num","var","const","fn","("].includes(peek())||(!inAbs&&peek()==="|");
+ function expr(){let a=term();while(peek()==="+"||peek()==="-"){const o=t[p++].k;a={t:o==="+"?"add":"sub",a,b:term()}}return a}
+ function term(){let a=unary();for(;;){if(peek()==="*"||peek()==="/"){const o=t[p++].k;a={t:o==="*"?"mul":"div",a,b:unary()}}else if(starts())a={t:"mul",a,b:power()};else return a}}
+ function unary(){if(peek()==="-"){p++;return{t:"neg",a:unary()}}if(peek()==="+"){p++;return unary()}return power()}
+ function power(){let a=prim();if(peek()==="^"){p++;a={t:"pow",a,b:unary()}}return a}
+ function prim(){const k=t[p];if(!k)throw Error("表达式不完整");p++;
+  if(k.k==="num")return{t:"num",v:rdec(k.v)};
+  if(k.k==="var")return{t:"var",n:k.v};
+  if(k.k==="const")return{t:"const",n:k.v};
+  if(k.k==="("){const a=expr();eat(")");return a}
+  if(k.k==="|"){inAbs++;const a=expr();eat("|");inAbs--;return{t:"fn",f:"abs",a}}
+  if(k.k==="fn"){let ex=null;if(peek()==="^"){p++;ex=prim()}
+   let a;if(peek()==="("){p++;a=expr();eat(")")}else{a=power();while(k.v!=="sqrt"&&(peek()==="var"||peek()==="const"))a={t:"mul",a,b:power()}}
+   let n={t:"fn",f:k.v,a};return ex?{t:"pow",a:n,b:ex}:n}
+  throw Error("此处不应出现 “"+k.k+"”")}
+ const a=expr();if(p<t.length)throw Error("多余的内容，请检查括号");return a}
+function varsOf(a,s=new Set){if(!a)return s;if(a.t==="var")s.add(a.n);varsOf(a.a,s);varsOf(a.b,s);return s}
+function ev(a,env){switch(a.t){case"num":return rnum(a.v);case"var":return env[a.n];case"const":return a.n==="pi"?Math.PI:Math.E;
+ case"neg":return-ev(a.a,env);case"add":return ev(a.a,env)+ev(a.b,env);case"sub":return ev(a.a,env)-ev(a.b,env);case"mul":return ev(a.a,env)*ev(a.b,env);case"div":return ev(a.a,env)/ev(a.b,env);
+ case"pow":{const x=ev(a.a,env),y=ev(a.b,env);if(x<0&&(a.hv??=varsOf(a.b).size>0))return NaN;if(x<0&&a.b.t==="div"){const q=ev(a.b.b,env),n=ev(a.b.a,env);if(Number.isInteger(q)&&Number.isInteger(n)&&q%2)return Math.pow(-x,y)*(n%2?-1:1)}return Math.pow(x,y)}
+ case"fn":return FN[a.f](ev(a.a,env))}}
+
+/* ---------- 多项式（多元） ---------- */
+const mkey=e=>Object.keys(e).sort().map(v=>v+":"+e[v]).join(",");
+function madd(m,e,c){const k=mkey(e),o=m.get(k);const s=o?radd(o.c,c):c;if(rz(s))m.delete(k);else m.set(k,{e,c:s})}
+const mconst=c=>{const m=new Map;madd(m,{},c);return m};
+const msum=(a,b,sg=1)=>{const m=new Map(a);for(const{e,c}of b.values())madd(m,e,sg>0?c:rneg(c));return m};
+function mprod(a,b){const m=new Map;if(a.size*b.size>60000)throw Error("展开后项数过多");for(const x of a.values())for(const y of b.values()){const e={...x.e};for(const v in y.e)e[v]=(e[v]||0)+y.e[v];if(Object.values(e).some(d=>d>100))throw Error("次数超过 100，暂不支持");madd(m,e,rmul(x.c,y.c))}return m}
+const isConst=m=>m.size===0||(m.size===1&&m.has(""));
+const cval=m=>m.get("")?.c||R0;
+/* 返回 {n,d} 有理式；非多项式返回 null。info 记录分母与近似常数 */
+const irrational=a=>!!a&&(a.t==="const"||a.t==="fn"||irrational(a.a)||irrational(a.b));
+function toFrac(a,info){const one=()=>mconst(R1);
+ if(!varsOf(a).size&&["fn","const","pow"].includes(a.t)){
+  if(a.t==="pow"){const e=a.b;if(!varsOf(e).size){const k=ev(e,{});if(Number.isInteger(k)&&!irrational(a.a)){/* 走精确分支 */}else return approx(a,info)}}else return approx(a,info)}
+ switch(a.t){
+ case"num":return{n:mconst(a.v),d:one()};
+ case"var":{const m=new Map;madd(m,{[a.n]:1},R1);return{n:m,d:one()}}
+ case"neg":{const x=toFrac(a.a,info);return x&&{n:msum(new Map,x.n,-1),d:x.d}}
+ case"add":case"sub":case"mul":case"div":{const x=toFrac(a.a,info),y=toFrac(a.b,info);if(!x||!y)return null;
+  if(a.t==="mul")return{n:mprod(x.n,y.n),d:mprod(x.d,y.d)};
+  if(a.t==="div"){if(!y.n.size)throw Error("表达式中出现除以 0");if(!isConst(y.n))info.dens.push(y.n);return{n:mprod(x.n,y.d),d:mprod(x.d,y.n)}}
+  const sg=a.t==="add"?1:-1,same=x.d.size===y.d.size&&[...x.d].every(([k,v])=>y.d.has(k)&&rz(rsub(v.c,y.d.get(k).c)));
+  return same?{n:msum(x.n,y.n,sg),d:x.d}:{n:msum(mprod(x.n,y.d),mprod(y.n,x.d),sg),d:mprod(x.d,y.d)}}
+ case"pow":{if(varsOf(a.b).size)return null;const k=ev(a.b,{});if(!Number.isInteger(k))return null;const x=toFrac(a.a,info);if(!x)return null;
+  if(Math.abs(k)>100&&!(isConst(x.n)&&Math.abs(k)<2000))throw Error("次数超过 100，暂不支持");
+  if(k<0){if(!x.n.size)throw Error("0 的负指数无意义");if(!isConst(x.n))info.dens.push(x.n)}
+  let n=one(),d=one();for(let i=0;i<Math.abs(k);i++){n=mprod(n,x.n);d=mprod(d,x.d)}return k<0?{n:d,d:n}:{n,d}}
+ default:return null}}
+function approx(a,info){const v=ev(a,{});if(!isFinite(v))throw Error(v===Infinity||v===-Infinity?"常数太大，超出可计算范围（或出现了除以 0）":"常数部分无意义（如负数开偶次方、除以0）");const r=rfloat(v);
+ if(Math.abs(v-Math.round(v))<1e-14*Math.max(1,Math.abs(v))&&a.t!=="const")return{n:mconst(R(BigInt(Math.round(v)))),d:mconst(R1)};
+ info.approx=true;return{n:mconst(r),d:mconst(R1)}}
+
+/* ---------- 格式 ---------- */
+const sup=n=>[...""+n].map(c=>SUP[+c]).join("");
+let DIG=10;
+function fnum(x){if(x===0||Math.abs(x)<1e-300)return"0";if(!isFinite(x))return""+x;let s=x.toPrecision(DIG);
+ const[m,e]=s.split("e");let b=m.includes(".")?m.replace(/\.?0+$/,""):m;return(e?b+"×10^("+(+e)+")":b).replace(/-/g,"−")}
+function fcx(re,im){if(im===0)return fnum(re);const a=Math.abs(im),is=(fnum(a)==="1"?"":fnum(a))+"i";if(re===0)return(im<0?"−":"")+is;return fnum(re)+(im<0?" − ":" + ")+is}
+function mstr(m){if(!m.size)return"0";const l=[...m.values()].sort((a,b)=>{const d=o=>Object.values(o.e).reduce((s,x)=>s+x,0);return d(b)-d(a)||mkey(a.e).localeCompare(mkey(b.e))});
+ return l.map((o,i)=>{const neg=o.c.n<0n,c=neg?rneg(o.c):o.c,v=Object.keys(o.e).sort().map(v=>vname(v)+(o.e[v]>1?sup(o.e[v]):"")).join("");
+  let cs=v&&c.n===1n&&c.d===1n?"":(v&&c.d!==1n?"("+rs(c)+")":rs(c));return(i?(neg?" − ":" + "):(neg?"−":""))+cs+v}).join("")}
+const vname=v=>v.replace(/_?(\d+)$/,(m,d)=>[...d].map(c=>"₀₁₂₃₄₅₆₇₈₉"[+c]).join(""));
+
+/* ---------- 一元多项式（系数从低到高） ---------- */
+const trim=p=>{while(p.length&&rz(p[p.length-1]))p.pop();return p};
+const deg=p=>p.length-1;
+function pdivmod(a,b){a=a.slice();const q=Array(Math.max(0,a.length-b.length+1)).fill(R0),lb=b[b.length-1];
+ while(a.length>=b.length){const k=a.length-b.length,f=rdiv(a[a.length-1],lb);q[k]=f;for(let i=0;i<b.length-1;i++)a[k+i]=rsub(a[k+i],rmul(f,b[i]));a.pop();trim(a)}return[trim(q),a]}
+const monic=p=>p.map(c=>rdiv(c,p[p.length-1]));
+function pgcd(a,b){while(b.length){const r=pdivmod(a,b)[1];a=b;b=r.length?monic(r):r}return monic(a)}
+const pder=p=>trim(p.slice(1).map((c,i)=>rmul(c,ri(i+1))));
+function psub(a,b){const r=[];for(let i=0;i<Math.max(a.length,b.length);i++)r.push(rsub(a[i]||R0,b[i]||R0));return trim(r)}
+function squarefree(f){const out=[],df=pder(f),g=pgcd(f,df);let b=pdivmod(f,g)[0],c=pdivmod(df,g)[0],d=psub(c,pder(b)),i=1;
+ while(deg(b)>0){const a=d.length?pgcd(b,d):monic(b);if(deg(a)>0)out.push([a,i]);b=pdivmod(b,a)[0];c=pdivmod(d,a)[0];d=psub(c,pder(b));i++}return out}
+function toInt(p){let l=1n;for(const c of p)l=l*c.d/gcd(l,c.d);let a=p.map(c=>c.n*(l/c.d)),g=0n;for(const x of a)g=gcd(g,x);if(a[a.length-1]<0n)g=-g;return a.map(x=>x/g)}
+const pstr=(a,v="x")=>{const m=new Map;a.forEach((c,i)=>madd(m,i?{[v]:i}:{},typeof c==="bigint"?R(c):c));return mstr(m)};
+
+/* ---------- 高精度复根（Aberth 迭代） ---------- */
+const P=256n,ONE=1n<<P;
+const cm=(a,b)=>[(a[0]*b[0]-a[1]*b[1])>>P,(a[0]*b[1]+a[1]*b[0])>>P];
+function cd(a,b){const q=b[0]*b[0]+b[1]*b[1];if(!q)return null;return[((a[0]*b[0]+a[1]*b[1])<<P)/q,((a[1]*b[0]-a[0]*b[1])<<P)/q]}
+const fx=x=>Math.abs(x)<1e15?BigInt(Math.round(x*2**60))<<(P-60n):BigInt(Math.round(x))<<P;
+const tof=x=>Number(x)/2**256;
+function aberth(c,log){const n=c.length-1,m=c.map(x=>rnum(R(x,c[n])));
+ let B=0;for(let i=0;i<n;i++)if(m[i])B=Math.max(B,Math.pow(Math.abs(m[i]),1/(n-i)));B=B||1;if(!isFinite(B))B=1e6;
+ let z=[];for(let k=0;k<n;k++){const t=2*Math.PI*k/n+0.4,r=B*(1+0.01*k/n);z.push([r*Math.cos(t),r*Math.sin(t)])}
+ const mul=(a,b)=>[a[0]*b[0]-a[1]*b[1],a[0]*b[1]+a[1]*b[0]],dv=(a,b)=>{const q=b[0]*b[0]+b[1]*b[1];return[(a[0]*b[0]+a[1]*b[1])/q,(a[1]*b[0]-a[0]*b[1])/q]};
+ if(m.every(isFinite))for(let it=1;it<=300;it++){let mx=0;for(let k=0;k<n;k++){let p=[1,0],d=[0,0];for(let i=n-1;i>=0;i--){d=mul(d,z[k]);d=[d[0]+p[0],d[1]+p[1]];p=mul(p,z[k]);p[0]+=m[i]}
+   if(!p[0]&&!p[1])continue;const w=dv(p,d);let s=[0,0];for(let j=0;j<n;j++)if(j!==k){const u=dv([1,0],[z[k][0]-z[j][0],z[k][1]-z[j][1]]);s=[s[0]+u[0],s[1]+u[1]]}
+   const ws=mul(w,s),cor=dv(w,[1-ws[0],-ws[1]]);if(!isFinite(cor[0])||!isFinite(cor[1]))continue;z[k]=[z[k][0]-cor[0],z[k][1]-cor[1]];mx=Math.max(mx,Math.hypot(...cor)/(1+Math.hypot(...z[k])))}
+  if(log&&it<=40)log.push([it,mx]);if(mx<1e-14)break}
+ let Z=z.map((v,k)=>[fx(v[0])+(BigInt(k+1)<<(P-70n)),fx(v[1])+(BigInt(k+1)<<(P-72n))]);
+ const C=c.map(x=>x<<P);let ok=false;
+ for(let it=0;it<400&&!ok;it++){ok=true;for(let k=0;k<n;k++){const x=Z[k];let p=[C[n],0n],d=[0n,0n];for(let i=n-1;i>=0;i--){d=cm(d,x);d=[d[0]+p[0],d[1]+p[1]];p=cm(p,x);p[0]+=C[i]}
+   if(!p[0]&&!p[1])continue;const w=cd(p,d);if(!w){ok=false;Z[k]=[x[0]+(1n<<(P-20n)),x[1]];continue}let s=[0n,0n];
+   for(let j=0;j<n;j++)if(j!==k){const u=cd([ONE,0n],[x[0]-Z[j][0],x[1]-Z[j][1]]);if(u)s=[s[0]+u[0],s[1]+u[1]]}
+   const ws=cm(w,s),cor=cd(w,[ONE-ws[0],-ws[1]]);if(!cor)continue;Z[k]=[x[0]-cor[0],x[1]-cor[1]];
+   if(babs(cor[0])+babs(cor[1])>((babs(x[0])+babs(x[1]))>>130n)+(1n<<(P-170n)))ok=false}}
+ const roots=Z.map(([a,b])=>{const tiny=((babs(a)+ONE)>>100n);return{X:a,re:babs(a)<(1n<<(P-100n))?0:tof(a),im:babs(b)<=tiny?0:tof(b)}});
+ roots.sort((a,b)=>(a.im!==0)-(b.im!==0)||a.re-b.re||b.im-a.im);return{roots,ok}}
+function isRoot(c,h,k){let s=0n,kp=1n;for(let i=c.length-1;i>=0;i--){s=s*h+c[i]*kp;kp*=k}return s===0n}
+function ratRoot(c,X){let a=X,b=ONE,h0=0n,h1=1n,k0=1n,k1=0n;const L=babs(c[c.length-1]);
+ for(let i=0;i<120&&b;i++){let q=a/b;if(a%b<0n)q-=1n;[a,b]=[b,a-q*b];[h0,h1]=[h1,q*h1+h0];[k0,k1]=[k1,q*k1+k0];if(k1>L)break;if(L%k1===0n&&babs(h1*ONE-X*k1)<=(babs(X)+ONE)*k1>>60n&&isRoot(c,h1,k1))return R(h1,k1)}return null}
+
+/* ---------- 解题记录 ---------- */
+const itemText=it=>typeof it==="string"?it:it.parts?it.l+"："+it.parts.map(itemText).join("，"):it.l+(it.x?" = "+it.x+(it.a&&it.a!==it.x?"  ≈ "+it.a:""):" ≈ "+it.a)+(it.n?"  （"+it.n+"）":"");
+const rootLabel=(v,i,n)=>n<2?v:/\d/.test(v)?`${vname(v)}(${i+1})`:v+[...""+(i+1)].map(c=>"₀₁₂₃₄₅₆₇₈₉"[+c]).join("");
+function Doc(){const b=[];return{b,h:t=>b.push(["h",t]),p:t=>b.push(["p",t]),pre:t=>b.push(["pre",t]),warn:t=>b.push(["warn",t]),ans:(l,note="",title="答案")=>b.push(["ans",l,note,title]),graph:g=>b.push(["graph",g]),
+ text(){return b.filter(x=>x[0]!=="graph").map(([k,v,note,title])=>k==="h"?"\n【"+v+"】":k==="ans"?"\n【"+title+"】\n"+v.map(itemText).join("\n")+(note?"\n"+note:""):k==="warn"?"⚠ "+v:v).join("\n").trim()}}}
+
+/* ---------- 二次根式 ---------- */
+function isqrt(n){if(n<2n)return n;let x=1n<<BigInt((n.toString(2).length>>1)+1);for(;;){const y=(x+n/x)>>1n;if(y>=x)return x;x=y}}
+function sqparts(n){let k=1n,m=n;for(let p=2n;p<=100000n&&p*p<=m;p++)while(m%(p*p)===0n){m/=p*p;k*=p}const s=isqrt(m);if(s*s===m){k*=s;m=1n}return[k,m]}
+function quad(doc,c,v){const[C,B,A]=c,D=B*B-4n*A*C,f=x=>rs(R(x));
+ doc.p(`a = ${f(A)}，b = ${f(B)}，c = ${f(C)}`);
+ doc.p(`判别式 Δ = b² − 4ac = (${f(B)})² − 4×(${f(A)})×(${f(C)}) = ${f(D)}`);
+ doc.p(D>0n?"Δ > 0，有两个不相等的实根。":D<0n?"Δ < 0，有一对共轭复根。":"Δ = 0，有两个相等的实根。");
+ doc.p(`由求根公式 ${v} = (−b ± √Δ) / (2a)`);
+ let[k,m]=D?sqparts(babs(D)):[0n,1n];const im=D<0n;let res;
+ if(!D)res=[rs(R(-B,2n*A))];
+ else if(!im&&m===1n)res=[rs(R(-B-k,2n*A)),rs(R(-B+k,2n*A))];
+ else{let g=gcd(gcd(B,k),2n*A),b=-B/g,K=k/g,a=2n*A/g;if(a<0n){a=-a;b=-b}
+  const rad=(K===1n&&(m>1n||im)?"":""+K)+(m>1n?"√"+m:"")+(im?"i":""),over=(s,p)=>a===1n?s:(p?"("+s+")":s)+"/"+a;
+  res=b===0n?["−"+over(rad),over(rad)]:[over(f(b)+" − "+rad,1),over(f(b)+" + "+rad,1)]}
+ doc.p(res.map((s,i)=>`${v}${res.length>1?"₁₂"[i]:""} = ${s}`).join("\n"));
+ doc.p(`验证（韦达定理）：两根之和 = −b/a = ${rs(R(-B,A))}，两根之积 = c/a = ${rs(R(C,A))}`);
+ return res}
+
+function rootList(roots,v,mult=1){return roots.map(r=>({re:r.re,im:r.im,mult,exact:null,v}))}
+
+/* 解一个无重根的整系数多项式 */
+function binomial(doc,c,v,mult){const n=c.length-1,k=R(-c[0],c[n]),x=rnum(k),mod=Math.pow(Math.abs(x),1/n),neg=x<0;
+ const mag=babs(k.n)===1n&&k.d===1n?"":(()=>{const a=R(babs(k.n),k.d);return n===2?"√"+rs(a):"("+rs(a)+")^(1/"+n+")"})();
+ doc.h("二项方程：复数开方"+(mult>1?`（${mult} 重根）`:""));doc.p(`${pstr(c,v)} = 0  ⇒  ${v}${sup(n)} = ${rs(k)}`);
+ doc.p(`由棣莫弗定理，${n} 个根均匀分布在半径 r = ${fnum(mod)} 的圆上：\n${v}ₖ = r·e^(iθₖ)，θₖ = ${neg?"(2k+1)π":"2kπ"}/${n}，k = 0,1,…,${n-1}`);
+ const out=[];for(let j=0;j<n;j++){let p=2*j+(neg?1:0),q=n;const g=Number(gcd(BigInt(p),BigInt(q)))||1;p/=g;q/=g;
+  const real=p===0||p===q,imag=q===2;let re=imag?0:mod*Math.cos(Math.PI*p/q),im=real?0:mod*Math.sin(Math.PI*p/q);
+  let ex;if(real){const s=p===0?1:-1;ex=(s<0?"−":"")+(mag||"1")}else if(imag){ex=(p===1?"":"−")+mag+"i"}else{const pp=p>q?p-2*q:p;ex=(mag?mag+"·":"")+"e^("+(pp<0?"−":"")+(Math.abs(pp)===1?"":Math.abs(pp))+"iπ/"+q+")"}
+  out.push({re,im,mult,exact:ex})}
+ return out}
+function solveFactor(doc,c,v,mult,approxFlag){const out=[];const tag=mult>1?`（${mult} 重根）`:"";
+ if(c.length>3&&!approxFlag&&c.slice(1,-1).every(x=>x===0n))return binomial(doc,c,v,mult);
+ const n=c.length-1;const log=[];const{roots,ok}=aberth(c,log);
+ if(!ok)doc.p("提示：迭代未完全收敛，以下数值请谨慎使用。");
+ let rest=c.slice(),left=roots.slice();
+ if(n>=3&&!approxFlag){const found=[];for(const r of roots)if(r.im===0){const q=ratRoot(c,r.X);if(q&&!found.some(f=>f.q.n===q.n&&f.q.d===q.d))found.push({q,r})}
+  if(found.length){doc.h("有理根定理试根"+tag);doc.p(`有理根 p/q 中，p 整除常数项 ${rs(R(c[0]))}，q 整除首项系数 ${rs(R(c[n]))}。试根后用综合除法降次：`);
+   for(const{q,r}of found){const hi=rest.map(x=>R(x)).reverse(),row=[hi[0]];for(let i=1;i<hi.length;i++)row.push(radd(hi[i],rmul(row[i-1],q)));
+    const w=Math.max(...[...hi,...row].map(x=>rs(x).length))+2,line=a=>a.map(x=>rs(x).padStart(w)).join("");
+    doc.p(`代入 ${v} = ${rs(q)}，余数为 0，所以它是根。`);
+    if(hi.length<=16)doc.pre(`系数  ${line(hi)}\n得到  ${line(row)}`);
+    row.pop();rest=toInt(row.reverse());doc.p(rest.length>1?`降次后：${pstr(rest,v)} = 0`:"降次完毕。");
+    out.push({re:r.re,im:0,mult,exact:rs(q)});left=left.filter(x=>x!==r)}}}
+ const d=rest.length-1;if(d<=0)return out;
+ const num=rootList(left,v,mult);
+ const nz=rest.map((x,i)=>x!==0n?i:-1).filter(i=>i>=0);
+ if(d===1){doc.h("解一次方程"+tag);const q=R(-rest[0],rest[1]);doc.p(`${pstr(rest,v)} = 0\n移项并两边除以 ${rs(R(rest[1]))}：${v} = ${rs(q)}`);num[0].exact=rs(q)}
+ else if(d===2){doc.h("解二次方程"+tag);doc.p(`${pstr(rest,v)} = 0`);const s=quad(doc,rest,v);
+   if(s.length===1)return out.concat([{re:num[0].re,im:0,mult:2*mult,exact:s[0]}]);if(s.length===num.length){const vals=num.slice().sort((a,b)=>a.re-b.re||a.im-b.im);vals.forEach((r,i)=>r.exact=s[i])}}
+ else if(nz.length===2&&nz[0]===0){const k=R(-rest[0],rest[d]),x=rnum(k),mod=Math.pow(Math.abs(x),1/d);
+   doc.h("二项方程：复数开方"+tag);doc.p(`${pstr(rest,v)} = 0  ⇒  ${v}${sup(d)} = ${rs(k)}`);
+   doc.p(`由棣莫弗定理，${d} 个根为\n${v}ₖ = r·[cos((θ+2kπ)/${d}) + i·sin((θ+2kπ)/${d})]，k = 0,1,…,${d-1}\n其中 r = |${rs(k)}|^(1/${d}) = ${fnum(mod)}，θ = ${x>0?"0":"π"}`)}
+ else if(nz.length===3&&nz[0]===0&&d===2*nz[1]){const k=nz[1],T=v==="t"?"s":"t";doc.h(`换元法：令 ${T} = ${v}${sup(k)}`+tag);const q=[rest[0],rest[k],rest[d]];doc.p(`原式化为 ${pstr(q,T)} = 0`);const s=quad(doc,q,T);
+   doc.p(`再由 ${v}${sup(k)} = ${T}（${T} = ${s.join(" 或 ")}）对每个 ${T} 开 ${k} 次方，得全部 ${d} 个根。`)}
+ else if(d===3)cardano(doc,rest,v,tag);
+ else if(d===4)ferrari(doc,rest,v,tag);
+ else{doc.h(`${d} 次方程的数值解法`+tag);doc.p(`${pstr(rest,v)} = 0`);
+   doc.p("根据阿贝尔–鲁菲尼定理，五次及以上的一般方程没有根式求根公式，这里使用 Aberth–Ehrlich 迭代同时逼近全部复根：\n  Nₖ = p(zₖ)/p′(zₖ)\n  zₖ ← zₖ − Nₖ / (1 − Nₖ·Σⱼ≠ₖ 1/(zₖ−zⱼ))");
+   const M=Math.max(...rest.slice(0,-1).map(x=>Math.abs(rnum(R(x,rest[d])))));
+   doc.p(`柯西界：所有根满足 |${v}| ≤ 1 + max|aᵢ/aₙ| = ${fnum(1+M)}。初值均匀放在复平面的圆周上。`);
+   const pos=a=>a.filter(x=>x!==0n).reduce((s,x,i,l)=>s+(i&&(x>0n)!==(l[i-1]>0n)?1:0),0);
+   doc.p(`笛卡尔符号法则：正实根至多 ${pos(rest)} 个，负实根至多 ${pos(rest.map((x,i)=>i%2?-x:x))} 个。`);
+   if(rest.length===c.length&&log.length){const show=log.filter((_,i)=>i<5||i===log.length-1);doc.pre("迭代次数   最大相对修正量\n"+show.map(([i,e])=>String(i).padStart(4)+"       "+e.toExponential(2)).join("\n"))}
+   doc.p("之后再用 256 位高精度迭代修正，直至收敛。")}
+ if(d>2){doc.p("数值结果：\n"+num.map((r,i)=>`${v}${sup("")}(${i+1}) ≈ ${fcx(r.re,r.im)}`).join("\n"))}
+ return out.concat(num)}
+
+function cardano(doc,c,v,tag){const T=v==="t"?"s":"t",a=R(c[2],c[3]),b=R(c[1],c[3]),d=R(c[0],c[3]);
+ const p=rsub(b,rdiv(rmul(a,a),ri(3))),q=radd(rsub(rdiv(rmul(ri(2),rmul(a,rmul(a,a))),ri(27)),rdiv(rmul(a,b),ri(3))),d);
+ const h=rdiv(q,ri(2)),t=rdiv(p,ri(3)),D=radd(rmul(h,h),rmul(t,rmul(t,t)));
+ doc.h("三次方程：卡尔丹方法"+tag);doc.p(`${pstr(c,v)} = 0`);
+ doc.p(`化首项系数为 1，${rz(a)?"二次项系数已为 0（即 "+v+" = "+T+"）":"再令 "+v+" = "+T+" − ("+rs(rdiv(a,ri(3)))+")，消去二次项"}：\n${T}³ + p${T} + q = 0\np = ${rs(p)}\nq = ${rs(q)}`);
+ doc.p(`判别量 Δ = (q/2)² + (p/3)³ = ${rs(D)}`);
+ const P_=rnum(p),Q=rnum(q),s=rnum(a)/3;
+ if(D.n>0n){const u=Math.cbrt(-Q/2+Math.sqrt(rnum(D))),w=Math.abs(u)>0?-P_/(3*u):0;
+  doc.p(`Δ > 0：一个实根、一对共轭复根。\nu = ∛(−q/2 + √Δ) = ${fnum(u)}\nw = −p/(3u) = ${fnum(w)}\n${T}₁ = u + w，${T}₂,₃ = −(u+w)/2 ± (√3/2)(u−w)i\n最后 ${v} = ${T}${s?" − ("+fnum(s)+")":""}`)}
+ else if(D.n<0n){const r=2*Math.sqrt(-P_/3),th=Math.acos(Math.max(-1,Math.min(1,3*Q/(2*P_)*Math.sqrt(-3/P_))))/3;
+  doc.p(`Δ < 0：三个不同实根（不可约情形），用三角法：\n${T} = 2√(−p/3)·cos(θ − 2kπ/3)，k = 0,1,2\nθ = ⅓·arccos( (3q/(2p))·√(−3/p) ) = ${fnum(th)}\n2√(−p/3) = ${fnum(r)}\n最后 ${v} = ${T}${s?" − ("+fnum(s)+")":""}`)}
+ else doc.p(`Δ = 0：有重根。${T}₁ = 3q/p，${T}₂ = ${T}₃ = −3q/(2p)（p = q = 0 时三根均为 0）。`)}
+function ferrari(doc,c,v,tag){const Y=v==="y"?"s":"y";const[e,d,cc,b]=[0,1,2,3].map(i=>R(c[i],c[4]));
+ const F=(n,m=1)=>R(BigInt(n),BigInt(m)),x2=rmul(b,b);
+ const p=rsub(cc,rmul(F(3,8),x2)),q=radd(rsub(d,rdiv(rmul(b,cc),ri(2))),rdiv(rmul(x2,b),ri(8)));
+ const r=rsub(radd(rsub(e,rdiv(rmul(b,d),ri(4))),rdiv(rmul(x2,cc),ri(16))),rmul(F(3,256),rmul(x2,x2)));
+ doc.h("四次方程：费拉里方法"+tag);doc.p(`${pstr(c,v)} = 0`);
+ doc.p(`化首项系数为 1，令 ${v} = ${Y} − (${rs(rdiv(b,ri(4)))})，消去三次项：\n${Y}⁴ + p${Y}² + q${Y} + r = 0\np = ${rs(p)}\nq = ${rs(q)}\nr = ${rs(r)}`);
+ if(rz(q)){doc.p(`q = 0，为双二次方程。令 z = ${Y}²：z² + (${rs(p)})z + (${rs(r)}) = 0\n解出 z 后 ${Y} = ±√z，再代回 ${v}。`);return}
+ const res=[rneg(rmul(q,q)),rsub(rmul(ri(2),rmul(p,p)),rmul(ri(8),r)),rmul(ri(8),p),ri(8)];
+ const ic=toInt(res),m=Math.max(...aberth(ic).roots.filter(z=>z.im===0).map(z=>z.re));
+ const s=Math.sqrt(2*m),P_=rnum(p),Q=rnum(q);
+ doc.p(`引入参数 m，使 (${Y}² + p/2 + m)² = 2m·${Y}² − q·${Y} + (m² + mp + p²/4 − r) 右边成为完全平方，需满足预解三次方程：\n${pstr(res,"m")} = 0`);
+ doc.p(`取其正实根 m ≈ ${fnum(m)}，√(2m) ≈ ${fnum(s)}。原方程分解为两个二次方程：\n${Y}² − (${fnum(s)})${Y} + (${fnum(P_/2+m+Q/(2*s))}) = 0\n${Y}² + (${fnum(s)})${Y} + (${fnum(P_/2+m-Q/(2*s))}) = 0\n分别求解后代回 ${v} = ${Y} − (${fnum(rnum(b)/4)})。`)}
+
+/* 一元多项式主流程 */
+function solvePoly(doc,p,v,dens,approxFlag,eq){
+ let excluded=[];
+ for(const D of dens){const dp=uni(D,v);if(!dp||deg(dp)<1)continue;if(!p.length){excluded.push(dp);continue}
+  for(;;){const g=pgcd(p,dp);if(deg(g)<1)break;p=pdivmod(p,g)[0];excluded.push(g)}}
+ const badTxt=()=>{const s=[];for(const g of excluded){const c=toInt(g);for(const r of aberth(c).roots){const t=r.im===0?(ratRoot(c,r.X)?rs(ratRoot(c,r.X)):fnum(r.re)):fcx(r.re,r.im);if(!s.includes(t))s.push(t)}}return s};
+ if(!p.length){const s=badTxt();doc.p("整理后得到恒等式 0 = 0。");doc.ans([`${v} 可取任意值`+(s.length?`，但 ${v} ≠ ${s.join("、")}（分母不能为 0）`:"")]);return}
+ let c=toInt(p);
+ if(approxFlag&&deg(p)>0)return finish(doc,approxSolve(doc,p,v),v,dens,eq);
+ doc.h("整理成标准形式");doc.p(`${pstr(c,v)} = 0`+(deg(p)>0?`   （一元${"零一二三四五六七八九十"[deg(p)]||deg(p)}次方程）`:""));
+ if(excluded.length)doc.p(`注意：${v} = ${badTxt().join("、")} 会使原分母为 0，属于增根，已约去。`);
+ if(deg(p)===0){doc.p("化简后得到矛盾等式（非零常数 = 0）。");doc.ans(["原方程无解"]);return}
+ let sols=[];let z=0;while(c[0]===0n){c.shift();z++}
+ if(z){doc.h("提取公因式");doc.p(z===deg(p)?`方程即 ${v}${z>1?sup(z):""} = 0`:`${v}${z>1?sup(z):""}·(${pstr(c,v)}) = 0`);sols.push({re:0,im:0,mult:z,exact:"0"})}
+ if(c.length>1){
+  if(c.length===2&&z===0){doc.h("解一元一次方程");const q=R(-c[0],c[1]);doc.p(`移项：${rs(R(c[1]))}${v} = ${rs(R(-c[0]))}\n两边除以 ${rs(R(c[1]))}：${v} = ${rs(q)}`);sols.push({re:rnum(q),im:0,mult:1,exact:rs(q)})}
+  else{let fac=[[c.map(x=>R(x)),1]];if(c.length>3&&!approxFlag){fac=squarefree(c.map(x=>R(x)));
+     if(fac.some(f=>f[1]>1)){doc.h("重因式分解");doc.p("计算 gcd(p, p′) 可知存在重根，原式分解为：\n"+fac.map(([f,m])=>`(${pstr(toInt(f),v)})${m>1?sup(m):""}`).join(" · ")+" = 0")}}
+   for(const[f,m]of fac)sols=sols.concat(solveFactor(doc,toInt(f),v,m,approxFlag))}}
+ return finish(doc,sols,v,dens,eq)}
+function finish(doc,sols,v,dens,eq){
+
+ sols.sort((a,b)=>(a.im!==0)-(b.im!==0)||a.re-b.re||b.im-a.im);
+ const items=sols.map((s,i)=>{const n=fcx(s.re,s.im),ex=s.exact;return{l:rootLabel(v,i,sols.length),x:ex,a:ex&&/^−?\d+$/.test(ex)?null:n,n:s.mult>1?`${s.mult} 重根`:""}});
+ const total=sols.reduce((s,x)=>s+x.mult,0),real=sols.filter(s=>s.im===0);
+ doc.ans(items,`共 ${total} 个根（计重数），其中不同实根 ${real.length} 个。`+(dens.length?"均已检验：不使原分母为 0。":""));
+ if(eq){const xs=real.map(s=>s.re);let a=-5,b=5;if(xs.length){a=Math.min(...xs);b=Math.max(...xs);const w=(b-a)*.25+.8;a-=w;b+=w}
+  const cx=sols.length>real.length&&total>=3;
+  doc.graph({type:"fn",eq,v,xs,lo:a,hi:b,complex:cx?sols.map(s=>[s.re,s.im]):null})}
+ return sols}
+function approxSolve(doc,p,v){const a=p.map(x=>rnum(rdiv(x,R1))),n=a.length-1,N=x=>x<0?"("+fnum(x)+")":fnum(x);
+ const str=a.map((x,i)=>x?(x<0?" − ":" + ")+fnum(Math.abs(x))+(i?"·"+v+(i>1?sup(i):""):""):"").reverse().join("").replace(/^ \+ /,"").replace(/^ − /,"−");
+ doc.h("整理成标准形式");doc.p(str+" = 0");doc.p("系数中含无理常数（如 π、√2），以下按近似值计算。");
+ const one=(re,im=0,mult=1)=>({re,im,mult,exact:null});
+ if(n===1){const x=-a[0]/a[1];doc.h("解一元一次方程");doc.p(`${v} = −(${fnum(a[0])}) / ${N(a[1])} = ${fnum(x)}`);return[one(x)]}
+ if(n===2){const[C,B,A]=a;let D=B*B-4*A*C;if(Math.abs(D)<=1e-12*(B*B+Math.abs(4*A*C)))D=0;
+  doc.h("求根公式");doc.p(`a = ${fnum(A)}，b = ${fnum(B)}，c = ${fnum(C)}\nΔ = b² − 4ac = ${fnum(D)}\n${v} = (−b ± √Δ) / (2a)`);
+  if(!D)return[one(-B/(2*A),0,2)];const r=Math.sqrt(Math.abs(D));if(D<0){const im=Math.abs(r/(2*A));return[one(-B/(2*A),im),one(-B/(2*A),-im)]}
+  const q=-(B+(B<0?-r:r))/2;return[one(q/A),one(C/q)]}
+ doc.h(`${n} 次方程的数值解法`);doc.p("使用 Aberth–Ehrlich 迭代同时逼近全部复根：\n  Nₖ = p(zₖ)/p′(zₖ)\n  zₖ ← zₖ − Nₖ / (1 − Nₖ·Σⱼ≠ₖ 1/(zₖ−zⱼ))");
+ const rs_=aberth(toInt(p)).roots.map(r=>[r.re,Math.abs(r.im)<1e-7*(1+Math.abs(r.re))?0:r.im]),used=new Set,out_=[];
+ const small=(re,im,j)=>{let pr=0,pi=0,sc=0;const m=Math.hypot(re,im);for(let i=n;i>=j;i--){let k=a[i];for(let t=0;t<j;t++)k*=i-t;const x=pr*re-pi*im+k;pi=pr*im+pi*re;pr=x;sc=sc*m+Math.abs(k)}return Math.hypot(pr,pi)<=1e-11*sc};
+ rs_.forEach((r,i)=>{if(used.has(i))return;const g=rs_.map((q,j)=>j).filter(j=>!used.has(j)&&Math.hypot(rs_[j][0]-r[0],rs_[j][1]-r[1])<2e-4*(1+Math.hypot(...r))),k=g.length;
+  if(k>1){const re=g.reduce((s,j)=>s+rs_[j][0],0)/k;let im=g.reduce((s,j)=>s+rs_[j][1],0)/k;if(Math.abs(im)<1e-7*(1+Math.abs(re)))im=0;
+   if([...Array(k).keys()].every(j=>small(re,im,j))){g.forEach(j=>used.add(j));out_.push(one(re,im,k));return}}
+  used.add(i);out_.push(one(r[0],r[1]))});return out_}
+function uni(m,v){const p=[];for(const{e,c}of m.values()){if(Object.keys(e).some(k=>k!==v))return null;const d=e[v]||0;while(p.length<=d)p.push(R0);p[d]=c}return p}
+
+/* ---------- 区间算术 + 自动微分 ----------
+   一次求出函数在整个区间（或盒子）上的取值范围和导数范围，用来证明“这里没有根”或“这里恰好一个根” */
+const INF=Infinity,WHOLE=[-INF,INF],ZERO=[0,0];
+const out=(l,h)=>{if(l!==l||h!==h)return WHOLE;return[isFinite(l)?l-Math.abs(l)*4e-16:l,isFinite(h)?h+Math.abs(h)*4e-16:h]};
+const pexp=x=>Math.exp(x)||5e-324;
+const ip=(x,y)=>x===0||y===0?0:x*y;
+const iadd=(a,b)=>out(a[0]+b[0],a[1]+b[1]),ineg=a=>[-a[1],-a[0]],isub=(a,b)=>out(a[0]-b[1],a[1]-b[0]);
+function imul(a,b){if((a[0]===0&&a[1]===0)||(b[0]===0&&b[1]===0))return ZERO;const p=ip(a[0],b[0]),q=ip(a[0],b[1]),r=ip(a[1],b[0]),s=ip(a[1],b[1]);return out(Math.min(p,q,r,s),Math.max(p,q,r,s))}
+const has0=a=>a[0]<=0&&a[1]>=0;
+const iinv=a=>has0(a)?WHOLE:out(1/a[1],1/a[0]);
+const idiv=(a,b)=>has0(b)?WHOLE:imul(a,iinv(b));
+const mono=(f,a)=>out(f(a[0]),f(a[1]));
+const iabs=a=>a[0]>=0?a:a[1]<=0?ineg(a):[0,Math.max(-a[0],a[1])];
+const hits=(a,off,per)=>Math.ceil((a[0]-off)/per)*per+off<=a[1];
+function isin(a,shift){const l=a[0]+shift,h=a[1]+shift;if(!(h-l<6.283)||Math.abs(l)>1e15||Math.abs(h)>1e15)return[-1,1];
+ const x=Math.sin(l),y=Math.sin(h),P2=2*Math.PI;let lo=Math.min(x,y),hi=Math.max(x,y);if(hits([l,h],Math.PI/2,P2))hi=1;if(hits([l,h],-Math.PI/2,P2))lo=-1;return[Math.max(-1,lo-4e-16),Math.min(1,hi+4e-16)]}
+function ipowk(a,k){if(k===0)return[1,1];if(Number.isInteger(k)){if(k<0)return iinv(ipowk(a,-k));const b=k%2?a:iabs(a);return mono(x=>Math.pow(x,k),b)}
+ if(k<0)return iinv(ipowk(a,-k));return mono(x=>Math.pow(x,k),[Math.max(0,a[0]),Math.max(0,a[1])])}
+/* 返回 {v:取值区间|null(处处无定义), d:各变量偏导区间, ok:整段有定义且连续} */
+function iev(a,env,n){
+ const c=(v,ok=true)=>({v,d:Array(n).fill(ZERO),ok}),none={v:null,d:[],ok:false};
+ switch(a.t){
+  case"num":{const x=rnum(a.v);return c(out(x,x))}
+  case"const":{const x=a.n==="pi"?Math.PI:Math.E;return c(out(x,x))}
+  case"var":return env[a.n];
+  case"neg":{const x=iev(a.a,env,n);return x.v?{v:ineg(x.v),d:x.d.map(ineg),ok:x.ok}:none}
+ }
+ if(a.t==="fn"){const x=iev(a.a,env,n);if(!x.v)return none;let u=x.v,ok=x.ok,v,k;const f=a.f;
+  const dom=(lo,hi)=>{if(u[1]<lo||u[0]>hi)return false;if(u[0]<lo||u[1]>hi){ok=false;u=[Math.max(u[0],lo),Math.min(u[1],hi)]}return true};
+  switch(f){
+   case"sin":v=isin(u,0);k=isin(u,Math.PI/2);break;
+   case"cos":v=isin(u,Math.PI/2);k=ineg(isin(u,0));break;
+   case"tan":if(!(u[1]-u[0]<3.1)||hits(u,Math.PI/2,Math.PI)){v=WHOLE;k=WHOLE;ok=false}else{v=mono(Math.tan,u);k=iadd([1,1],ipowk(v,2))}break;
+   case"asin":case"arcsin":if(!dom(-1,1))return none;v=mono(Math.asin,u);k=iinv(mono(Math.sqrt,[Math.max(0,1-Math.max(u[0]*u[0],u[1]*u[1])),1-(has0(u)?0:Math.min(u[0]*u[0],u[1]*u[1]))]));if(Math.max(-u[0],u[1])>=1)k=WHOLE;break;
+   case"acos":case"arccos":if(!dom(-1,1))return none;v=out(Math.acos(u[1]),Math.acos(u[0]));k=Math.max(-u[0],u[1])>=1?WHOLE:ineg(iinv(mono(Math.sqrt,isub([1,1],ipowk(u,2)))));break;
+   case"atan":case"arctan":v=mono(Math.atan,u);k=iinv(iadd([1,1],ipowk(u,2)));break;
+   case"sinh":v=mono(Math.sinh,u);k=mono(Math.cosh,iabs(u));break;
+   case"cosh":v=mono(Math.cosh,iabs(u));k=mono(Math.sinh,u);break;
+   case"tanh":v=mono(Math.tanh,u);k=isub([1,1],ipowk(v,2));break;
+   case"exp":v=mono(pexp,u);k=v;break;
+   case"ln":case"lg":case"log":case"log10":case"log2":{if(u[1]<=0)return none;if(u[0]<=0){ok=false;u=[0,u[1]]}v=mono(FN[f],u);const s=f==="ln"?1:f==="log2"?Math.LN2:Math.LN10;k=u[0]>0?imul(iinv(u),[1/s,1/s]):[0,INF];break}
+   case"sqrt":if(!dom(0,INF))return none;v=mono(Math.sqrt,u);k=u[0]>0?iinv(imul([2,2],v)):[0,INF];break;
+   case"cbrt":v=mono(Math.cbrt,u);k=has0(u)?[0,INF]:iinv(imul([3,3],ipowk(v,2)));break;
+   case"abs":v=iabs(u);k=u[0]>0?[1,1]:u[1]<0?[-1,-1]:[-1,1];break;
+   default:return none}
+  return{v,d:x.d.map(d=>imul(k,d)),ok}}
+ const x=iev(a.a,env,n),y=iev(a.b,env,n);if(!x.v||!y.v)return none;let ok=x.ok&&y.ok;
+ if(a.t==="add")return{v:iadd(x.v,y.v),d:x.d.map((d,i)=>iadd(d,y.d[i])),ok};
+ if(a.t==="sub")return{v:isub(x.v,y.v),d:x.d.map((d,i)=>isub(d,y.d[i])),ok};
+ if(a.t==="mul")return{v:imul(x.v,y.v),d:x.d.map((d,i)=>iadd(imul(d,y.v),imul(x.v,y.d[i]))),ok};
+ if(a.t==="div"){if(has0(y.v))return{v:WHOLE,d:x.d.map(()=>WHOLE),ok:false};const q=idiv(x.v,y.v);return{v:q,d:x.d.map((d,i)=>idiv(isub(d,imul(q,y.d[i])),y.v)),ok}}
+ /* pow */
+ if(!varsOf(a.b).size){const k=ev(a.b,{});let u=x.v,v,dk;
+  let odd=0;if(!Number.isInteger(k)&&a.b.t==="div"){const q=ev(a.b.b,{}),p=ev(a.b.a,{});if(Number.isInteger(q)&&Number.isInteger(p)&&q%2)odd=p%2?-1:1}
+  if(odd&&u[0]<0){v=WHOLE;const m=iabs(u),w=ipowk(m,k);if(u[1]<=0)v=odd<0?ineg(w):w;else v=odd<0?[-Math.pow(-u[0],k),Math.pow(u[1],k)]:[0,Math.pow(m[1],k)];if(k<1||has0(u))return{v:has0(u)&&k<0?WHOLE:v,d:x.d.map(()=>WHOLE),ok:ok&&!(has0(u)&&k<0)}}
+  else{if(!Number.isInteger(k)){if(u[1]<0)return none;if(u[0]<0){ok=false;u=[0,u[1]]}}if(k<0&&has0(u))return{v:Number.isInteger(k)?WHOLE:ipowk(u,k),d:x.d.map(()=>WHOLE),ok:false};v=ipowk(u,k)}
+  if(odd&&u[1]<=0){const g=odd<0?k:-k;dk=imul([g,g],ipowk(iabs(u),k-1));return{v,d:x.d.map(d=>imul(dk,d)),ok}}
+  dk=k===0?ZERO:imul([k,k],k-1===0?[1,1]:(k<1&&has0(u))?WHOLE:ipowk(u,k-1));return{v,d:x.d.map(d=>imul(dk,d)),ok}}
+ let u=x.v;if(u[1]<=0)return none;if(u[0]<=0){ok=false;u=[0,u[1]]}
+ const L=u[0]>0?mono(Math.log,u):[-INF,Math.log(u[1])],v=mono(pexp,imul(y.v,L));
+ return{v,d:x.d.map((d,i)=>imul(v,iadd(imul(y.d[i],L),imul(y.v,idiv(d,u))))),ok}}
+const diffNode=e=>({t:"sub",a:e.l,b:e.r});
+
+/* ---------- 一元超越方程：区间隔离根 ---------- */
+function isolate(node,L,v,lo,hi,limit){
+ const f=x=>ev(node,{[v]:x}),scale=x=>{const s=Math.abs(L(x));return 1+(isFinite(s)?Math.min(s,1e6):0)};
+ const roots=[],tang=[],flat=[];let queue=[],head=0,used=0,full=false;
+ const P=32;for(let i=0;i<P;i++){const a=i?lo+(hi-lo)*(i+.0137)/P:lo,b=i<P-1?lo+(hi-lo)*(i+1.0137)/P:hi;queue.push([a,b])}
+ const t0=Date.now();
+ /* 各加减项的量级，用来估计舍入噪声 */
+ const mag=x=>{const g=a=>a.t==="add"||a.t==="sub"?g(a.a)+g(a.b):a.t==="neg"?g(a.a):Math.abs(ev(a,{[v]:x}));const t=g(node);return isFinite(t)?t:0};
+ const isZero=x=>Math.abs(f(x))<=Math.max(1e-14,1.5e-14*mag(x));
+ /* 平坦区间里挑代表点：优先能让 f 精确为 0 的简单数 */
+ const simplest=(a,b)=>{const m=a/2+b/2;for(const z of[0,...[1,2,3,4,5,6,7,8].map(k=>+m.toPrecision(k))])if(z>=a-1e-7&&z<=b+1e-7&&f(z)===0)return z;return m};
+ const bisect=(a,b,fa)=>{for(let k=0;k<200;k++){const m=a/2+b/2;if(m<=a||m>=b)break;const y=f(m);if(y===0)return m;if((y<0)===(fa<0))a=m;else b=m}return Math.abs(f(a))<=Math.abs(f(b))?a:b};
+ while(head<queue.length){
+  if(roots.length>=limit.roots||tang.length>=1e5||used>=limit.boxes||(used%2000===1999&&Date.now()-t0>limit.ms)){full=true;break}
+  const[a,b]=queue[head++];used++;if(head>50000){queue=queue.slice(head);head=0}
+  const r=iev(node,{[v]:{v:[a,b],d:[[1,1]],ok:true}},1);if(!r.v||!has0(r.v))continue;
+  const m=a+(b-a)*.4993,fm=f(m),w=b-a;const fa=f(a),fb=f(b);
+  if(w<1e-2*(1+Math.abs(m))&&w>1e-10*(1+Math.abs(m))){const eps=9e-16,noisy=x=>Math.abs(f(x))<=eps*mag(x);if(noisy(m)&&noisy(a)&&noisy(b)&&noisy(a+w*.21)&&noisy(a+w*.77)){flat.push([a,b]);continue}}
+  if(r.ok){const d=r.d[0];
+   if(isFinite(fm)&&isFinite(d[0])&&isFinite(d[1])){const c=iadd([fm,fm],imul(d,[a-m,b-m])),tol=1e-14*scale(m);if(c[0]>tol||c[1]<-tol)continue}
+   if((d[0]>0||d[1]<0)&&isFinite(fa)&&isFinite(fb)){
+    if(fa===0){roots.push({x:a,br:[a,b]});continue}if(fb===0){roots.push({x:b,br:[a,b]});continue}
+    if((fa<0)!==(fb<0))roots.push({x:bisect(a,b,fa),br:[a,b]});continue}
+   if(d[0]>-1e-12&&d[1]<1e-12&&fa===0&&fm===0&&fb===0){flat.push([a,b]);continue}
+  }
+  if(w<(hi-lo)/2000&&fa===0&&fm===0&&fb===0&&f(a+w*.21)===0&&f(a+w*.77)===0){flat.push([a,b]);continue}
+  const small=1e-12*(1+Math.abs(m));
+  if(w<1e-6*(1+Math.abs(m))){const change=isFinite(fa)&&isFinite(fb)&&fa*fm<=0||fm*fb<=0;
+   if(!change&&Math.abs(fm)<=1e-11*scale(m)){tang.push({x:m,y:Math.abs(fm)});continue}
+   if(w<small){if(change){const x=fa*fm<=0?bisect(a,m,fa):bisect(m,b,fm);if(Math.abs(f(x))<=1e-7*scale(x))tang.push({x,y:Math.abs(f(x))})}
+     else if(isFinite(fa)!==isFinite(fb)){let p=isFinite(fa)?a:b,q=isFinite(fa)?b:a;for(let k=0;k<100;k++){const c=p/2+q/2;if(c===p||c===q)break;if(isFinite(f(c)))p=c;else q=c}const y=Math.abs(f(p));if(y<=1e-6*scale(p))tang.push({x:p,y,edge:true})}
+     else{for(const x of[a,m,b]){const y=Math.abs(f(x));if(y<=1e-6*scale(x)){tang.push({x,y});break}}}continue}}
+  if(!(m>a&&m<b))continue;queue.push([a,m],[m,b])}
+ /* 合并：相切根附近的多个候选只保留残差最小者 */
+ roots.sort((p,q)=>p.x-q.x);const R_=[];for(const r of roots)if(!R_.length||r.x-R_[R_.length-1].x>4e-14*(1+Math.abs(r.x)))R_.push(r);
+ /* 整段为零：只有足够宽且处处精确为 0 才算恒等区间，否则只是舍入造成的“一个根” */
+ flat.sort((p,q)=>p[0]-q[0]);const M0=[];for(const z of flat){const l=M0[M0.length-1];if(l&&z[0]-l[1]<1e-4*(1+Math.abs(z[0])))l[1]=Math.max(l[1],z[1]);else M0.push(z.slice())}
+ const F=[];for(const[p,q]of M0){let zero=0;for(let i=0;i<=100;i++)if(f(p+(q-p)*i/100)===0)zero++;
+  if(q-p>1e-3*(1+Math.abs(p/2+q/2))&&zero>=99)F.push([p,q]);else tang.push({x:simplest(p,q),y:0,start:p,end:q})}
+ const lo_=t=>t.start??t.x;tang.sort((p,q)=>lo_(p)-lo_(q));const T=[];for(const t of tang){const l=T[T.length-1],st=lo_(t),en=t.end??t.x;
+  if(l&&st-l.end<1e-4*(1+Math.abs(t.x))){l.end=Math.max(l.end,en);if(t.edge)l.ex=t.x;if(t.y<l.y){l.x=t.x;l.y=t.y}}else T.push({...t,start:st,end:en,ex:t.edge?t.x:undefined})}
+ const slope=z=>{const r=iev(node,{[v]:{v:[z,z],d:[[1,1]],ok:true}},1);return r.v?(r.d[0][0]+r.d[0][1])/2:NaN};
+ for(const t of T){let x=t.x;const edge=t.ex!==undefined,wide=!edge&&t.end-t.start>2e-4*(1+Math.abs(x));
+  if(edge)x=t.ex;else if(wide)x=simplest(t.start,t.end);
+  else{const d=1e-5*(1+Math.abs(x));let a=x-d,b=x+d;const da=slope(a),db=slope(b);
+   if(da*db<0){for(let k=0;k<90;k++){const m=(a+b)/2,dm=slope(m);if(dm===0){a=b=m;break}if((dm<0)===(da<0))a=m;else b=m}const z=(a+b)/2;if(Math.abs(f(z))<=Math.abs(f(x))+1e-15*scale(x))x=z}
+   else{for(let k=0;k<90;k++){const m1=a+(b-a)*.382,m2=a+(b-a)*.618;if(Math.abs(f(m1))<Math.abs(f(m2)))b=m2;else a=m1}
+   if(Math.abs(f((a+b)/2))<Math.abs(f(x)))x=(a+b)/2}}
+  if(Math.abs(x)<1e-6&&Math.abs(f(0))<=Math.abs(f(x))+1e-15)x=0;x=Math.max(lo,Math.min(hi,x));
+  const z=Math.abs(x)<1e-9?0:+x.toPrecision(10);if((z===0||Math.abs(z-x)<=4e-15*(1+Math.abs(x)))&&!isFinite(f(z)))continue;/* 极限点，不在定义域内 */
+  if(!edge&&!isZero(x))continue;
+  if(wide)for(let i=R_.length-1;i>=0;i--)if(R_[i].x>t.start-2e-5&&R_[i].x<t.end+2e-5)R_.splice(i,1);
+  if(!R_.some(r=>Math.abs(r.x-x)<2e-5*(1+Math.abs(x))))R_.push({x,tan:true})}
+ R_.sort((p,q)=>p.x-q.x);
+ if(R_.length>limit.roots)full=true;
+ for(const r of R_){if(Math.abs(r.x)<1e-9&&f(0)===0)r.x=0;const z=+r.x.toPrecision(13);if(z!==r.x&&f(z)===0)r.x=z}
+ R_.sort((p,q)=>p.x-q.x);
+ for(const s of F){if(Math.abs(s[0])<1e-9)s[0]=0;if(Math.abs(s[1])<1e-9)s[1]=0}
+ return{roots:F.length?R_.filter(r=>!F.some(s=>r.x>=s[0]-1e-6&&r.x<=s[1]+1e-6)):R_,flat:F,full}}
+function solveNumeric(doc,eq,v,lo,hi){const auto=lo==null&&hi==null;lo=lo??-50;hi=hi??50;
+ if(!(isFinite(lo)&&isFinite(hi)&&lo<hi))throw Error("求根区间设置有误：起点要小于终点");
+ const node=diffNode(eq),L=x=>ev(eq.l,{[v]:x}),f=x=>ev(node,{[v]:x});
+ let def=0,zero=0;for(let i=0;i<997;i++){const x=lo+(hi-lo)*(i+.5)/997,y=f(x);if(isFinite(y)){def++;const s=Math.abs(L(x));if(Math.abs(y)<=1e-12*(1+(isFinite(s)?s:0)))zero++}}
+ if(def>20&&zero>def*.97){doc.ans(["区间内 左边 − 右边 处处为 0：这是恒等式，定义域内的每个值都是解。"]);doc.graph({type:"fn",eq,v,xs:[],lo,hi});return}
+ const main=isolate(node,L,v,lo,hi,{roots:2000,boxes:4e5,ms:4000});
+ let roots=main.roots,range=[lo,hi],extra="";
+ if(auto&&!main.full&&!main.flat.length){const lim={roots:41,boxes:3e4,ms:500},B=1e6,l=isolate(node,L,v,-B,lo,lim),r=isolate(node,L,v,hi,B,lim);
+  if(!l.full&&!r.full&&!l.flat.length&&!r.flat.length&&l.roots.length+r.roots.length<=40){const add=[...l.roots,...r.roots].filter(z=>!roots.some(q=>Math.abs(q.x-z.x)<1e-9*(1+Math.abs(z.x))));roots=[...roots,...add].sort((a,b)=>a.x-b.x);range=[-B,B]}
+  else extra="区间外还有很多根（或振荡函数无法扫尽）。需要别的范围请修改求根区间。"}
+ const rg=`[${fnum(range[0])}, ${fnum(range[1])}]`,tn=roots.filter(r=>r.tan).length;
+ doc.h("方法：区间算术隔离根");
+ doc.p(`超越方程（或含根式、绝对值等）一般没有公式解。令 f(${v}) = 左边 − 右边：\n① 对每一小段计算 f 的取值范围，范围不含 0 → 这一段肯定没有根\n② 计算 f′ 的范围，不含 0 → f 单调，这一段最多一个根\n③ 仍无法判定就对半细分（根越密，分得越细）\n④ 单调段两端异号时，二分法求到机器精度`);
+ roots.slice(0,5).forEach((r,i)=>{doc.h(`第 ${i+1} 个根`);
+  if(r.br)doc.p(`在 [${fnum(r.br[0])}, ${fnum(r.br[1])}] 上 f 单调且两端异号，二分得 ${v} ≈ ${fnum(r.x)}\n残差 |f| = ${Math.abs(f(r.x)).toExponential(1)}`);
+  else doc.p(`f 在此处与横轴相切（或处于定义域边缘），按数值判定：${v} ≈ ${fnum(r.x)}\n残差 |f| = ${Math.abs(f(r.x)).toExponential(1)}`)});
+ if(roots.length>5)doc.p("其余根用同样方法求得。");
+ if(main.full)doc.warn(`区间内极可能存在漏根！根太密或有无穷多个（已找到 ${roots.length} 个就停止了）。请缩小求根区间。`);
+ const items=roots.map((r,i)=>({l:rootLabel(v,i,roots.length),a:fnum(r.x),n:r.tan?"相切/边界":""}));
+ for(const s of main.flat)items.push(`${fnum(+s[0].toPrecision(8))} ≤ ${v} ≤ ${fnum(+s[1].toPrecision(8))}：整段都是解`);
+ if(!items.length)items.push(`在 ${rg} 内没有实根`);
+ let note;
+ if(main.full)note="结果不完整。";
+ else if(main.flat.length)note=`范围：${rg}。`;
+ else note=`${rg} 内找到 ${roots.length} 个实根。`+(tn?`其中 ${tn} 个为相切或边界根，按数值判定。`:"区间算术检查未发现漏根。")+(roots.length?"":"范围外仍可能有根。");
+ doc.ans(items,note+extra);
+ const xs=roots.map(r=>r.x);let a=-10,b=10;if(xs.length){const n=Math.min(xs.length,12),s=xs.slice().sort((p,q)=>Math.abs(p)-Math.abs(q)).slice(0,n);a=Math.min(...s);b=Math.max(...s);const w=Math.max((b-a)*.2,Math.min(2,Math.abs(a)+.01));a-=w;b+=w}
+ if(main.full&&roots.length||!auto&&(roots.length>12||xs.length&&Math.max(...xs)-Math.min(...xs)>(hi-lo)*.05)){const w=(hi-lo)*.02;a=lo-w;b=hi+w}
+ doc.graph({type:"fn",eq,v,xs,lo:a,hi:b})}
+
+/* ---------- 线性方程组 ---------- */
+function solveLinear(doc,polys,vars,apx){const n=vars.length,T=x=>apx?fnum(rnum(x)):rs(x);
+ const M=polys.map(m=>[...vars.map(v=>m.get(mkey({[v]:1}))?.c||R0),rneg(cval(m))]);
+ const show=()=>{const s=M.map(r=>r.map(T)),w=s[0].map((_,j)=>Math.max(...s.map(r=>r[j].length)));return s.map(r=>"[ "+r.slice(0,n).map((x,j)=>x.padStart(w[j])).join("  ")+" | "+r[n].padStart(w[n])+" ]").join("\n")};
+ doc.h("写成增广矩阵");doc.p("未知数顺序："+vars.map(vname).join("、"));doc.pre(show());
+ doc.h(apx?"高斯–若尔当消元（含无理常数，按近似值）":"高斯–若尔当消元（分数精确运算）");let row=0;const piv=[];let step=0;const brief=n>10;
+ for(let col=0;col<n&&row<M.length;col++){let k=-1;for(let i=row;i<M.length;i++)if(!rz(M[i][col])){if(k<0||(M[i][col].n===M[i][col].d))k=i}
+  if(k<0)continue;const ops=[];if(k!==row){[M[k],M[row]]=[M[row],M[k]];ops.push(`R${row+1} ↔ R${k+1}`)}
+  const pv=M[row][col];if(!(pv.n===1n&&pv.d===1n)){M[row]=M[row].map(x=>rdiv(x,pv));ops.push(`R${row+1} ← R${row+1} ÷ (${T(pv)})`)}
+  for(let i=0;i<M.length;i++){const f=M[i][col];if(i===row||rz(f))continue;M[i]=M[i].map((x,j)=>rsub(x,rmul(f,M[row][j])));ops.push(`R${i+1} ← R${i+1} − (${T(f)})·R${row+1}`)}
+  piv.push(col);row++;if(ops.length){doc.p(`第 ${++step} 步（消去 ${vname(vars[col])}）：\n`+ops.join("\n"));if(!brief)doc.pre(show())}}
+ if(brief){doc.p("最终矩阵：");doc.pre(show())}
+ const rank=piv.length;doc.h("判断解的情况");
+ const bad=M.findIndex((r,i)=>i>=rank&&!rz(r[n]));
+ if(bad>=0){doc.p(`第 ${bad+1} 行化为 0 = ${T(M[bad][n])}，矛盾。系数矩阵秩 ${rank} < 增广矩阵秩 ${rank+1}。`);doc.ans(["方程组无解"],"出现矛盾行。");return null}
+ if(rank===n){doc.p(`秩 = ${rank} = 未知数个数，有唯一解。`);const x=vars.map((v,i)=>M[i][n]);doc.ans(vars.map((v,i)=>apx?{l:vname(v),a:T(x[i])}:{l:vname(v),x:rs(x[i]),a:x[i].d!==1n?fnum(rnum(x[i])):null}),"唯一解。");return x}
+ const free=vars.map((_,j)=>j).filter(j=>!piv.includes(j));
+ doc.p(`秩 = ${rank} < 未知数个数 ${n}，有无穷多解，自由未知量：${free.map(j=>vname(vars[j])).join("、")}。`);
+ const lines=vars.map((v,j)=>{if(free.includes(j))return`${vname(v)} = ${vname(v)}（任意实数）`;const i=piv.indexOf(j),m=new Map;madd(m,{},M[i][n]);for(const f of free)if(!rz(M[i][f]))madd(m,{[vars[f]]:1},rneg(M[i][f]));return`${vname(v)} = ${mstr(m)}`});
+ doc.ans(lines,"有无穷多解（通解）。");return null}
+
+/* ---------- 二元一次不定方程 ---------- */
+function diophantine(doc,poly,vars){const[x,y]=vars,P=vars.includes("t")?"k":"t";const co=[poly.get(mkey({[x]:1}))?.c||R0,poly.get(mkey({[y]:1}))?.c||R0,rneg(cval(poly))];
+ let l=1n;for(const c of co)l=l*c.d/gcd(l,c.d);const[a,b,c]=co.map(k=>k.n*(l/k.d));if(!a||!b)return;
+ const[X,Y]=vars.map(vname),f=k=>rs(R(k));
+ doc.h("整数解（不定方程）");doc.p(`${f(a)}·${X} + (${f(b)})·${Y} = ${f(c)}`);
+ let r0=babs(a),r1=babs(b),s0=1n,s1=0n,t0=0n,t1=1n;const st=[];while(r1){const q=r0/r1;st.push(`${r0} = ${q}×${r1} + ${r0-q*r1}`);[r0,r1]=[r1,r0-q*r1];[s0,s1]=[s1,s0-q*s1];[t0,t1]=[t1,t0-q*t1]}
+ doc.p("扩展欧几里得算法：\n"+st.join("\n")+`\n最大公约数 d = ${r0}`);
+ if(c%r0){doc.p(`${r0} 不能整除 ${f(c)}，所以没有整数解。`);doc.ans(["没有整数解"],`${r0} 不能整除 ${f(c)}。`,"整数解");return}
+ const k=c/r0;let x0=s0*(a<0n?-1n:1n)*k,y0=t0*(b<0n?-1n:1n)*k;let bx=b/r0,ay=a/r0;if(bx<0n){bx=-bx;ay=-ay}
+ let nx=((x0%bx)+bx)%bx;if(2n*nx>bx)nx-=bx;const s=(nx-x0)/bx;x0=nx;y0-=ay*s;
+ const term=(k0,k1)=>(k0?f(k0)+(k1<0n?" − ":" + "):(k1<0n?"−":""))+(babs(k1)===1n?"":babs(k1))+P;
+ doc.p(`约去 d，把特解平移到离 0 最近处：${X} = ${f(x0)}，${Y} = ${f(y0)}\n相邻两组解中 ${X} 相差 |b|/d = ${bx}，这已经是最小周期。`);
+ doc.ans([{l:X,x:term(x0,bx)},{l:Y,x:term(y0,-ay)}],`${P} 取任意整数。最小的一组特解：(${f(x0)}, ${f(y0)})。`,"整数解")}
+
+/* ---------- 非线性方程组 ---------- */
+function gauss(A,b){const n=b.length;A=A.map((r,i)=>[...r,b[i]]);for(let c=0;c<n;c++){let k=c;for(let i=c+1;i<n;i++)if(Math.abs(A[i][c])>Math.abs(A[k][c]))k=i;if(!(Math.abs(A[k][c])>0))return null;[A[c],A[k]]=[A[k],A[c]];for(let i=c+1;i<n;i++){const f=A[i][c]/A[c][c];for(let j=c;j<=n;j++)A[i][j]-=f*A[c][j]}}const x=Array(n);for(let i=n-1;i>=0;i--){let s=A[i][n];for(let j=i+1;j<n;j++)s-=A[i][j]*x[j];x[i]=s/A[i][i]}return x.every(isFinite)?x:null}
+/* —— 第一步：多项式方程组精确消元 —— */
+const usesVar=(m,v)=>[...m.values()].some(o=>o.e[v]);
+function msubst(m,v,expr){let res=new Map;const pw=[mconst(R1)];for(const{e,c}of m.values()){const k=e[v]||0;while(pw.length<=k)pw.push(mprod(pw[pw.length-1],expr));const rest={...e};delete rest[v];const t=new Map;madd(t,rest,c);res=msum(res,k?mprod(t,pw[k]):t)}return res}
+/* 西尔维斯特结式：消去 y，得到关于 x 的一元多项式 */
+function resultant(f,g,x,y){const cf=m=>{const c=[];for(const{e,c:k}of m.values()){const j=e[y]||0,i=e[x]||0;while(c.length<=j)c.push([]);while(c[j].length<=i)c[j].push(R0);c[j][i]=k}return c.map(p=>trim(Array.from(p||[])))};
+ const a=cf(f),b=cf(g),m=a.length-1,n=b.length-1;if(m<1||n<1||m+n>14)return null;const N=m+n;
+ const M=Array.from({length:N},()=>Array.from({length:N},()=>[]));
+ for(let i=0;i<n;i++)for(let j=0;j<=m;j++)M[i][i+j]=a[m-j];for(let i=0;i<m;i++)for(let j=0;j<=n;j++)M[n+i][i+j]=b[n-j];
+ const mul=(p,q)=>{if(!p.length||!q.length)return[];const r=Array(p.length+q.length-1).fill(R0);p.forEach((u,i)=>q.forEach((w,j)=>r[i+j]=radd(r[i+j],rmul(u,w))));return trim(r)};
+ let prev=[R1],sg=1;const t0=Date.now();
+ for(let k=0;k<N-1;k++){if(!M[k][k].length){const s=M.findIndex((r,i)=>i>k&&r[k].length);if(s<0)return[];[M[k],M[s]]=[M[s],M[k]];sg=-sg}
+  for(let i=k+1;i<N;i++){if(Date.now()-t0>2500)return null;for(let j=k+1;j<N;j++)M[i][j]=pdivmod(psub(mul(M[i][j],M[k][k]),mul(M[i][k],M[k][j])),prev)[0]}
+  prev=M[k][k]}
+ return sg>0?M[N-1][N-1]:M[N-1][N-1].map(rneg)}
+/* 一元多项式的全部实根：有理根、二次根式给精确值 */
+function realRoots(p){const res=[];for(const[fac]of p.length>2?squarefree(p):[[p,1]]){let c=toInt(fac);if(c.length<2)continue;const{roots}=aberth(c);let rest=c.map(x=>R(x)),left=roots.filter(r=>r.im===0);
+  for(const r of left.slice()){const q=ratRoot(c,r.X);if(q&&!res.some(s=>s.q&&s.q.n===q.n&&s.q.d===q.d)){res.push({x:rnum(q),q,s:{a:q,b:R0,m:1n}});rest=pdivmod(rest,[rneg(q),R1])[0];left=left.filter(z=>z!==r)}}
+  if(rest.length===3&&left.length===2){const[C,B,A]=toInt(rest),D=B*B-4n*A*C,[k,m]=sqparts(D),a=R(-B,2n*A),h=R(k,2n*A<0n?-2n*A:2n*A);left.sort((u,w)=>u.re-w.re);
+    left.forEach((r,i)=>{const s={a,b:i?h:rneg(h),m};res.push({x:r.re,s:m===1n?{a:radd(a,s.b),b:R0,m:1n}:s})})}
+  else for(const r of left)res.push({x:r.re,s:null})}
+ return res.sort((a,b)=>a.x-b.x)}
+/* a + b√m */
+function surd({a,b,m}){if(rz(b))return rs(a);let l=a.d*b.d/gcd(a.d,b.d),A=a.n*(l/a.d),B=b.n*(l/b.d);const neg=B<0n;B=babs(B);
+ const rad=(B===1n?"":""+B)+"√"+m;if(!A){const s=rad+(l===1n?"":"/"+l);return neg?"−"+s:s}
+ const s=rs(R(A))+(neg?" − ":" + ")+rad;return l===1n?s:"("+s+")/"+l}
+function surdEval(m,v,s){const mul=(p,q)=>({a:radd(rmul(p.a,q.a),rmul(rmul(p.b,q.b),R(s.m))),b:radd(rmul(p.a,q.b),rmul(p.b,q.a)),m:s.m});
+ let r={a:R0,b:R0,m:s.m};const pw=[{a:R1,b:R0,m:s.m}];for(const{e,c}of m.values()){const k=e[v]||0;while(pw.length<=k)pw.push(mul(pw[pw.length-1],s));r={a:radd(r.a,rmul(c,pw[k].a)),b:radd(r.b,rmul(c,pw[k].b)),m:s.m}}return r}
+function mval(m,env){let s=0;for(const{e,c}of m.values()){let t=rnum(c);for(const v in e)t*=Math.pow(env[v],e[v]);s+=t}return s}
+function eliminate(doc,polys,vars){let ps=polys.slice(),vs=vars.slice();const done=[],steps=[];
+ while(ps.length>1){let pick=null;for(let i=0;i<ps.length&&!pick;i++)for(const v of[...vs].reverse()){const t=[...ps[i].values()].filter(o=>o.e[v]);if(t.length===1&&t[0].e[v]===1&&Object.keys(t[0].e).length===1){pick={i,v,c:t[0].c};break}}
+  if(!pick)break;const{i,v,c}=pick;const expr=new Map;for(const{e,c:k}of ps[i].values())if(!e[v])madd(expr,e,rneg(rdiv(k,c)));
+  steps.push(`${vname(v)} = ${mstr(expr)}`);done.push([v,expr]);ps.splice(i,1);vs=vs.filter(u=>u!==v);ps=ps.map(m=>msubst(m,v,expr));
+  if(ps.some(m=>isConst(m)&&m.size))return{none:true,steps};if(ps.some(m=>!m.size))return null}
+ let base,others=null;
+ if(ps.length===1){base=vs[0];if(!ps[0].size||!usesVar(ps[0],base))return null;const p=uni(ps[0],base);if(!p)return null;others={p}}
+ else if(ps.length===2&&vs.length===2){const[x,y]=vs;const p=resultant(ps[0],ps[1],x,y);if(!p||!p.length)return null;base=x;others={p,y,sys:ps.slice()}}
+ else return null;
+ const p=Array.from(others.p,c=>c||R0);if(p.length>101)return null;
+ doc.h("方法：代数消元（保证找全实数解）");
+ if(steps.length)doc.p("从一次项解出变量，代入其余方程：\n"+steps.join("\n"));
+ if(others.sys)doc.p(`对 ${vname(others.y)} 取结式（Sylvester 行列式），消去 ${vname(others.y)}。`);
+ doc.p(`得到只含 ${vname(base)} 的方程：\n${p.length?pstr(toInt(p),base):"0"} = 0`);
+ if(p.length===1)return{none:true,steps};
+ const roots=realRoots(p),sols=[];
+ /* 把每个变量都表示成 base 的多项式 */
+ const expr={};for(let i=done.length-1;i>=0;i--){const[v,e]=done[i];let m=e;for(const u in expr)m=msubst(m,u,expr[u]);expr[v]=m}
+ for(const r of roots){
+  if(!others.sys){const env={[base]:r.x},sol={},ex={};
+   for(const v of vars){if(v===base){env[v]=r.x;if(r.s)ex[v]=surd(r.s);continue}const m=expr[v];if(r.s){const s=surdEval(m,base,r.s);ex[v]=surd(s);env[v]=rnum(s.a)+rnum(s.b)*Math.sqrt(Number(s.m))}else env[v]=mval(m,{[base]:r.x})}
+   sols.push({x:vars.map(v=>env[v]),ex:vars.map(v=>ex[v])});continue}
+  const{y,sys}=others;const ys=[];for(const m of sys){const c=[];for(const{e,c:k}of m.values()){const j=e[y]||0;c[j]=(c[j]||0)+rnum(k)*Math.pow(r.x,e[base]||0)}for(let j=0;j<c.length;j++)c[j]=c[j]||0;ys.push(...polyReal(c))}
+  for(const yv of ys){let z=[r.x,yv];const F=z=>sys.map(m=>mval(m,{[base]:z[0],[y]:z[1]}));const size=z=>sys.map(m=>[...m.values()].reduce((s,o)=>s+Math.abs(rnum(o.c)*Math.pow(z[0],o.e[base]||0)*Math.pow(z[1],o.e[y]||0)),1));
+   for(let it=0;it<8;it++){const f=F(z),h=z.map(t=>1e-7*(1+Math.abs(t))),J=f.map(()=>[0,0]);for(let j=0;j<2;j++){const p1=z.slice(),p2=z.slice();p1[j]+=h[j];p2[j]-=h[j];const u=F(p1),w=F(p2);for(let i=0;i<2;i++)J[i][j]=(u[i]-w[i])/(2*h[j])}
+     const d=gauss(J,f.map(t=>-t));if(!d)break;const nz=[z[0]+d[0],z[1]+d[1]];if(Math.hypot(...F(nz))>=Math.hypot(...f))break;z=nz}
+   const f=F(z),sz=size(z);if(!f.every((t,i)=>Math.abs(t)<=1e-7*sz[i])||Math.abs(z[0]-r.x)>1e-4*(1+Math.abs(r.x)))continue;
+   const env={[base]:z[0],[y]:z[1]};for(const v in expr)env[v]=mval(expr[v],env);const x=vars.map(v=>env[v]);
+   if(!sols.some(s=>s.x.every((t,i)=>Math.abs(t-x[i])<1e-6*(1+Math.abs(t)))))sols.push({x,ex:vars.map(v=>v===base&&r.s?surd(r.s):undefined)})}}
+ return{sols}}
+/* 浮点系数多项式的实根（低次到高次） */
+function polyReal(c){while(c.length&&Math.abs(c[c.length-1])<1e-12*Math.max(1,...c.map(Math.abs)))c.pop();const n=c.length-1;if(n<1)return[];const m=c.map(t=>t/c[n]);
+ let B=1+Math.max(...m.slice(0,n).map(Math.abs));let z=[];for(let k=0;k<n;k++){const t=6.2831853*k/n+.4;z.push([B*.6*Math.cos(t),B*.6*Math.sin(t)])}
+ for(let it=0;it<500;it++){let mx=0;for(let k=0;k<n;k++){let pr=1,pi=0;for(let i=n-1;i>=0;i--){const a=pr*z[k][0]-pi*z[k][1]+m[i];pi=pr*z[k][1]+pi*z[k][0];pr=a}
+   let qr=1,qi=0;for(let j=0;j<n;j++)if(j!==k){const u=z[k][0]-z[j][0],v=z[k][1]-z[j][1],a=qr*u-qi*v;qi=qr*v+qi*u;qr=a}
+   const q=qr*qr+qi*qi;if(!q)continue;const dr=(pr*qr+pi*qi)/q,di=(pi*qr-pr*qi)/q;z[k]=[z[k][0]-dr,z[k][1]-di];mx=Math.max(mx,Math.hypot(dr,di))}
+  if(mx<1e-13*B)break}
+ return z.filter(r=>Math.abs(r[1])<1e-4*(1+Math.abs(r[0]))).map(r=>r[0])}
+
+/* —— 第二步：区间分支定界 + Krawczyk 检验 —— */
+function inv(J){const n=J.length,cols=[];for(let j=0;j<n;j++){const x=gauss(J,J.map((_,i)=>+(i===j)));if(!x)return null;cols.push(x)}return J.map((_,i)=>cols.map(c=>c[i]))}
+function boxSearch(nodes,vars,R_,lim){const n=vars.length,sols=[];let used=0,full=false,unsure=0;const t0=Date.now();
+ const env=x=>Object.fromEntries(vars.map((v,i)=>[v,x[i]]));
+ let q=[vars.map((_,i)=>[-R_*(1+.00137*(i+1)),R_*(1+.00091*(i+1))])],head=0;
+ const push=(x,sure)=>{if(!sols.some(s=>s.x.every((t,i)=>Math.abs(t-x[i])<(sure&&s.sure?1e-9:2e-3)*(1+Math.abs(t)))))sols.push({x,sure})};
+ while(head<q.length){if(used>=lim.boxes||sols.length>=lim.sols||(used%500===499&&Date.now()-t0>lim.ms)){full=true;break}
+  let X=q[head++];used++;if(head>30000){q=q.slice(head);head=0}
+  const E=env(X.map((v,i)=>({v,d:vars.map((_,j)=>i===j?[1,1]:ZERO),ok:true})));const r=nodes.map(a=>iev(a,E,n));
+  if(r.some(t=>!t.v||!has0(t.v)))continue;
+  const m=X.map(([a,b])=>a+(b-a)*.4993);let ok=r.every(t=>t.ok&&t.d.every(d=>isFinite(d[0])&&isFinite(d[1])));
+  if(ok){const fm=nodes.map(a=>ev(a,env(m))),Y=fm.every(isFinite)&&inv(r.map(t=>t.d.map(d=>(d[0]+d[1])/2)));
+   if(Y){const YF=Y.map(row=>row.reduce((s,y,k)=>s+y*fm[k],0));
+    const K=vars.map((_,i)=>{let s=[m[i]-YF[i],m[i]-YF[i]];for(let j=0;j<n;j++){let c=i===j?[1,1]:ZERO;for(let k=0;k<n;k++)c=isub(c,imul([Y[i][k],Y[i][k]],r[k].d[j]));s=iadd(s,imul(c,[X[j][0]-m[j],X[j][1]-m[j]]))}return s});
+    if(K.some((k,i)=>k[1]<X[i][0]||k[0]>X[i][1]))continue;
+    if(K.every((k,i)=>k[0]>X[i][0]&&k[1]<X[i][1])){const x=polish(nodes,vars,K.map(k=>(k[0]+k[1])/2));if(x)push(x,true);else{push(m,false)}continue}
+    const Z=X.map((v,i)=>[Math.max(v[0],K[i][0]),Math.min(v[1],K[i][1])]);
+    if(Z.some((z,i)=>z[1]-z[0]<.7*(X[i][1]-X[i][0]))){q.push(Z);continue}}}
+  let wi=0,w=0;X.forEach(([a,b],i)=>{const t=(b-a)/(1+Math.abs(a+b)/2);if(t>w){w=t;wi=i}});
+  if(w<1e-5){const x=polish(nodes,vars,m);if(x&&x.every((t,i)=>Math.abs(t-m[i])<1e-3*(1+Math.abs(t)))){if(!sols.some(s=>s.x.every((u,i)=>Math.abs(u-x[i])<2e-3*(1+Math.abs(u))))){unsure++;sols.push({x,sure:false})}}continue}
+  const[a,b]=X[wi],c=m[wi],L=X.slice(),H=X.slice();L[wi]=[a,c];H[wi]=[c,b];q.push(L,H)}
+ return{sols,full,unsure}}
+/* 阻尼牛顿（Levenberg–Marquardt） */
+function polish(nodes,vars,x0,trace){const n=vars.length,env=x=>Object.fromEntries(vars.map((v,i)=>[v,x[i]])),F=x=>{const e=env(x);return nodes.map(a=>ev(a,e))};
+ let x=x0.slice(),f=F(x),nf=Math.hypot(...f),mu=1e-6;if(!isFinite(nf))return null;
+ for(let it=0;it<80&&nf>0;it++){trace?.push([it,x.slice(),nf]);const J=f.map(()=>Array(n));for(let j=0;j<n;j++){const h=1e-7*(Math.abs(x[j])+1e-3),a=x.slice(),b=x.slice();a[j]+=h;b[j]-=h;const fa=F(a),fb=F(b);for(let i=0;i<n;i++)J[i][j]=(fa[i]-fb[i])/(a[j]-b[j])}
+  let d=mu<1e-5?gauss(J,f.map(t=>-t)):null,nx,ny,nn;
+  for(let k=0;k<12;k++){if(!d){const A=vars.map((_,i)=>vars.map((_,j)=>J.reduce((s,r)=>s+r[i]*r[j],0))),g=vars.map((_,i)=>-J.reduce((s,r,k)=>s+r[i]*f[k],0));for(let i=0;i<n;i++)A[i][i]+=mu*(A[i][i]||1);d=gauss(A,g)}
+   if(d){nx=x.map((t,i)=>t+d[i]);ny=F(nx);nn=Math.hypot(...ny);if(nn<nf)break}d=null;mu=Math.max(mu*10,1e-4)}
+  if(!d)break;const small=Math.hypot(...d)<1e-15*(1+Math.hypot(...x));x=nx;f=ny;nf=nn;mu=mu/10;if(small)break}
+ const e=env(x);const good=nodes.every((a,i)=>{let s=1;if(a.t==="sub"){const l=Math.abs(ev(a.a,e)),r=Math.abs(ev(a.b,e));s=1+Math.min(1e9,l+r)}return Math.abs(f[i])<=1e-9*s});
+ return good?x:null}
+function multiStart(nodes,vars,consts,sols,ms){const big=Math.max(10,...consts.map(c=>Math.abs(c)).filter(isFinite));const top=Math.min(9,Math.log10(big)+1);
+ let seed=12345;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;const t0=Date.now();const near=consts.filter(c=>Math.abs(c)>10).slice(0,12);
+ for(let t=0;t<6000&&sols.length<100;t++){if(t%50===49&&Date.now()-t0>ms)break;
+  const x0=vars.map(()=>{const k=t%4;if(t===0)return 1;if(k===0)return rnd()*20-10;if(k===3&&near.length)return near[Math.floor(rnd()*near.length)]*(rnd()<.5?1:-1)+rnd()*4-2;return(rnd()<.5?-1:1)*Math.pow(10,rnd()*(top+1)-1)});
+  const x=polish(nodes,vars,x0);if(x&&!sols.some(s=>s.x.every((u,i)=>Math.abs(u-x[i])<1e-6*(1+Math.abs(u)))))sols.push({x,sure:false,x0})}
+ return sols}
+function constsOf(a,o=[]){if(!a)return o;if(!varsOf(a).size){const v=ev(a,{});if(isFinite(v)){o.push(v);if(Math.abs(v)>100)o.push(Math.sqrt(Math.abs(v)))}return o}constsOf(a.a,o);constsOf(a.b,o);return o}
+function solveSystem(doc,eqs,vars,polys,info){const n=vars.length;if(eqs.length!==n)throw Error(`非线性方程组要求方程数与未知数个数相等（现在 ${eqs.length} 个方程、${n} 个未知数）`);if(n>8)throw Error("非线性方程组最多支持 8 个未知数");
+ const nodes=eqs.map(diffNode),graph=pts=>{if(n===2)doc.graph({type:"curves",eqs:eqs.map(e=>({l:e.l,r:e.r})),vars,pts})};
+ const show=(sols,note)=>{sols.forEach(s=>s.x=s.x.map(t=>Math.abs(t)<1e-12?0:t));const items=sols.map((s,k)=>({l:sols.length>1?`解 ${k+1}`:"解",parts:vars.map((v,i)=>({l:vname(v),x:s.ex?.[i]||null,a:fnum(s.x[i])}))}));doc.ans(items.length?items:["没有实数解"],note);graph(sols.map(s=>s.x))};
+ if(polys&&!info.dens.length&&!info.approx){let res=null;try{res=eliminate(doc,polys,vars)}catch(e){res=null}
+  if(res){if(res.none){doc.p("消元后出现矛盾，无解。");show([],"");return}
+   const s=res.sols.sort((a,b)=>a.x[0]-b.x[0]||a.x[1]-b.x[1]);show(s.slice(0,100),s.length?`代数消元法：共求得 ${s.length} 组实数解。`:"代数消元法：未发现实数解。");return}}
+ let sols=[],note="",proven=false,partial=false,R_=0;
+ if(n<=3){for(const r of n===1?[1e4]:n===2?[1e4,100,20]:[100,20]){const res=boxSearch(nodes,vars,r,{boxes:n===3?60000:40000,sols:300,ms:n===3?1500:1200});
+    if(!res.full){sols=res.sols;proven=!res.unsure;R_=r;partial=false;break}
+    if(res.sols.length>sols.length){sols=res.sols;R_=r;partial=true}}}
+ const consts=nodes.flatMap(a=>constsOf(a));
+ if(!proven){const before=sols.length;multiStart(nodes,vars,consts,sols,sols.length?600:1500);if(sols.length>before)proven=false}
+ let touching=0;{const Fx=x=>{const e=Object.fromEntries(vars.map((v,i)=>[v,x[i]]));return nodes.map(a=>ev(a,e))},res=x=>Math.hypot(...Fx(x));
+  const ok=x=>{const e=Object.fromEntries(vars.map((v,i)=>[v,x[i]]));return nodes.every(a=>{const s=a.t==="sub"?1+Math.min(1e9,Math.abs(ev(a.a,e))+Math.abs(ev(a.b,e))):1;return Math.abs(ev(a,e))<=1e-9*s})};
+  const kept=[];for(const c of sols.map(c=>({...c,r:res(c.x)})).sort((a,b)=>a.r-b.r)){const g=kept.find(g=>g.x.every((t,i)=>Math.abs(t-c.x[i])<2e-2*(1+Math.abs(t)))&&ok(g.x.map((t,i)=>(t+c.x[i])/2)));if(g)g.dup=true;else kept.push(c)}
+  for(const g of kept)if(g.dup){touching++;const z=g.x.map(t=>Math.round(t*1000)/1000);if(res(z)<=g.r)g.x=z}
+  sols=kept}
+ const total=sols.length;
+ sols.sort((a,b)=>Math.hypot(...a.x)-Math.hypot(...b.x));sols=sols.slice(0,100);
+ sols.forEach(s=>s.x=s.x.map(t=>Math.abs(t)<1e-12?0:t));
+ sols.sort((a,b)=>a.x[0]-b.x[0]||a.x[1]-b.x[1]);
+ doc.h("方法：区间分支定界 + 多起点牛顿法");
+ doc.p(`把每个方程写成 Fᵢ = 左边 − 右边 = 0。\n① 把搜索区域不断切分，用区间算术排除不可能有解的小块\n② Krawczyk 检验：证明一个小块里恰好有一组解\n③ 按方程里的常数大小撒多尺度初值，用阻尼牛顿法补充搜索\n④ 去重后最多保留 100 组`);
+ sols.slice(0,3).forEach((s,k)=>{const tr=[];polish(nodes,vars,s.x0||s.x.map(t=>t+.01*(1+Math.abs(t))),tr);if(!tr.length)return;doc.h(`解 ${k+1} 的牛顿迭代`);const t=tr.length>7?[...tr.slice(0,4),...tr.slice(-3)]:tr;
+  doc.pre("次数  "+vars.map(v=>vname(v).padEnd(18)).join("")+"‖F‖\n"+t.map(([i,x,f])=>String(i).padEnd(6)+x.map(v=>fnum(v).padEnd(18)).join("")+f.toExponential(2)).join("\n"))});
+ const box=`每个变量在 ±${fnum(R_)} 内`;
+ if(total>=100||partial)doc.warn(`解非常多（可能有无穷多组），这里只列出离原点最近的 ${sols.length} 组，肯定还有遗漏。`);
+ if(!total)note=proven?`区间算术检查：${box}未发现实数解。`:"未找到实数解（不能排除解在很远处）。";
+ else if(proven)note=`区间算术检查：${box}找到 ${total} 组实数解，未发现遗漏。`;
+ else note=`列出 ${sols.length} 组实数解。数值搜索不能保证找全。`;
+ show(sols,note+(touching?"有曲线相切的重解，该处精度有限。":""))}
+
+/* ---------- 常微分方程 ---------- */
+/* 把 expr 写成 A·d + B；不是一次式则返回 null */
+function linearIn(e,d){const num=k=>({t:"num",v:R(BigInt(k))}),Z=num(0);if(!varsOf(e).has(d))return{a:Z,b:e};
+ const bin=(t,a,b)=>({t,a,b});
+ if(e.t==="var")return{a:num(1),b:Z};
+ if(e.t==="neg"){const x=linearIn(e.a,d);return x&&{a:{t:"neg",a:x.a},b:{t:"neg",a:x.b}}}
+ if(e.t==="add"||e.t==="sub"){const x=linearIn(e.a,d),y=linearIn(e.b,d);return x&&y&&{a:bin(e.t,x.a,y.a),b:bin(e.t,x.b,y.b)}}
+ if(e.t==="mul"){const l=varsOf(e.a).has(d),r=varsOf(e.b).has(d);if(l&&r)return null;const x=linearIn(l?e.a:e.b,d),k=l?e.b:e.a;return x&&{a:bin("mul",k,x.a),b:bin("mul",k,x.b)}}
+ if(e.t==="div"&&!varsOf(e.b).has(d)){const x=linearIn(e.a,d);return x&&{a:bin("div",x.a,e.b),b:bin("div",x.b,e.b)}}
+ if(e.t==="pow"&&!varsOf(e.b).size&&ev(e.b,{})===1)return linearIn(e.a,d);
+ return null}
+/* 收集可能产生奇点的子式（分母、tan 的余弦、负指数的底数） */
+function guardsOf(a,o=[]){if(!a)return o;if(a.t==="div")o.push(a.b);if(a.t==="fn"&&a.f==="tan")o.push({t:"fn",f:"cos",a:a.a});if(a.t==="pow"&&!varsOf(a.b).size&&ev(a.b,{})<0)o.push(a.a);guardsOf(a.a,o);guardsOf(a.b,o);return o}
+function integrate(F,guard,x0,y0,end,tol,keep){
+ const n=y0.length,dir=Math.sign(end-x0),C=[0,.2,.3,.8,8/9,1,1],
+ A=[[],[.2],[3/40,9/40],[44/45,-56/15,32/9],[19372/6561,-25360/2187,64448/6561,-212/729],[9017/3168,-355/33,46732/5247,49/176,-5103/18656],[35/384,0,500/1113,125/192,-2187/6784,11/84]],
+ E=[71/57600,0,-71/16695,71/1920,-17253/339200,22/525,-1/40];
+ let x=x0,y=y0.slice(),h=dir*Math.min(Math.abs(end-x0)/100,.1),stiff=false,stiffHits=0,acc=0,rej=0,f0=F(x,y),switched=null;
+ const pts=[[x,y]],checks=[[x,y]],marks=Array.from({length:10},(_,i)=>i===9?end:x0+(end-x0)*(i+1)/10);let mi=0;
+ const comb=(base,ks,cs,s)=>base.map((v,j)=>{let t=0;for(let i=0;i<cs.length;i++)if(cs[i])t+=cs[i]*ks[i][j];return v+s*t});
+ const stop=why=>({pts,checks,x,y,acc,rej,stiff:switched,fail:why});
+ const t0=Date.now();
+ while(dir*(end-x)>0){
+  if(acc+rej>400000||((acc+rej)%500===499&&Date.now()-t0>5000))return stop("steps");
+  const target=marks[mi];let hs=h,clip=false;if(dir*(x+hs-target)>=-1e-12*Math.abs(hs)){hs=target-x;clip=true}
+  const hmin=2e-14*Math.max(1,Math.abs(x));
+  let ny,err,nf;
+  if(!stiff){const k=[f0];let yy;for(let i=1;i<7;i++){yy=comb(y,k,A[i],hs);k.push(F(x+C[i]*hs,yy))}ny=yy;nf=k[6];
+   err=comb(y.map(()=>0),k,E,hs);
+   const y6=comb(y,k,A[5],hs);let p=0,q=0;for(let j=0;j<n;j++){p+=(k[6][j]-k[5][j])**2;q+=(ny[j]-y6[j])**2}
+   if(q>0&&Math.abs(hs)*Math.sqrt(p/q)>3.25){if(++stiffHits>=15){stiff=true;switched=x;continue}}else if(stiffHits>0&&!(acc%6))stiffHits--}
+  else{ /* 刚性：改用 A-稳定的隐式 Rosenbrock 4(3) 法 */
+   const J=y.map(()=>Array(n)),dx=1e-7*(1+Math.abs(x))*dir,fx=F(x+dx,y).map((v,i)=>(v-f0[i])/dx);
+   for(let j=0;j<n;j++){const d=1e-7*(1+Math.abs(y[j])),a=y.slice(),b=y.slice();a[j]+=d;b[j]-=d;const fa=F(x,a),fb=F(x,b);for(let i=0;i<n;i++)J[i][j]=(fa[i]-fb[i])/(a[j]-b[j])}
+   const M=J.map((r,i)=>r.map((v,j)=>(i===j?2/hs:0)-v)),solve=r=>gauss(M,r)||r.map(()=>NaN);
+   const g1=solve(f0.map((v,i)=>v+hs*.5*fx[i]));const y1=y.map((v,i)=>v+2*g1[i]),f1=F(x+hs,y1);
+   const g2=solve(f1.map((v,i)=>v-1.5*hs*fx[i]-8*g1[i]/hs));const y2=y.map((v,i)=>v+1.92*g1[i]+.24*g2[i]),f2=F(x+.6*hs,y2);
+   const g3=solve(f2.map((v,i)=>v+2.42*hs*fx[i]+(14.88*g1[i]+2.4*g2[i])/hs));
+   const g4=solve(f2.map((v,i)=>v+.116*hs*fx[i]+(-.896*g1[i]-.432*g2[i]-.4*g3[i])/hs));
+   ny=y.map((v,i)=>v+19/9*g1[i]+.5*g2[i]+25/108*g3[i]+125/108*g4[i]);err=y.map((_,i)=>17/54*g1[i]+7/36*g2[i]+125/108*g4[i]);nf=null}
+  let e=0;for(let j=0;j<n;j++){const s=tol*(1e-2+Math.max(Math.abs(y[j]),Math.abs(ny[j])));e=Math.max(e,Math.abs(err[j])/s)}
+  const crossed=isFinite(e)&&guard.length&&(()=>{const g0=guard.map(g=>g(x,y));for(const c of[.25,.5,.75,1]){const ym=y.map((v,j)=>v+c*(ny[j]-v));if(guard.some((g,i)=>g(x+c*hs,ym)*g0[i]<0))return true}return false})();
+  if(!(e<=1)||crossed||!ny.every(isFinite)){rej++;h=hs*(crossed?.5:isFinite(e)?Math.max(.1,.9*Math.pow(e,-.2)):.2);
+   if(Math.abs(h)<hmin){const big=Math.max(...f0.map(Math.abs));
+     if(crossed&&big<1e6){x+=dir*4*hmin;y=y.map((v,j)=>v+dir*4*hmin*f0[j]);f0=F(x,y);h=dir*1e-9;continue}
+     return stop(big>1e6||crossed?"singular":"domain")}
+   continue}
+  acc++;x=clip?target:x+hs;y=ny;f0=nf||F(x,y);if(!f0.every(isFinite))f0=F(x+dir*1e-10*(1+Math.abs(x)),y);
+  if(keep){pts.push([x,y]);if(pts.length>6000)for(let i=pts.length-2;i>0;i-=2)pts.splice(i,1)}
+  if(clip){checks.push([x,y]);mi++}
+  if(y.some(v=>Math.abs(v)>1e14)||!y.every(isFinite))return stop("blow");
+  const grow=Math.min(5,Math.max(.2,.9*Math.pow(Math.max(e,1e-10),stiff?-.25:-.2)));if(!clip||grow<1)h=hs*grow;else h=dir*Math.max(Math.abs(h),Math.abs(hs*grow));
+  if(!stiff&&acc+rej>30000){stiff=true;switched=x}}
+ return{pts,checks,x,y,acc,rej,stiff:switched}}
+function solveODE(doc,lines,opt){const main=[],ics=[];for(let l of lines){l=l.replace(/d\^?(\d)\s*([a-zA-Z])\s*\/\s*d[xt]\^?\1/g,(m,k,y)=>y+"'".repeat(+k)).replace(/d(\w)\s*\/\s*d[xt]/g,"$1'");const m=l.match(/^\s*([a-zA-Z])('*)\s*\(([^()]*(?:\([^()]*\))?[^()]*)\)\s*=(.*)$/);if(m&&!m[4].includes("'")&&!/[a-df-oq-z]/i.test(m[3].replace(/pi|sqrt/g,"")))ics.push({y:m[1],k:m[2].length,x:ev(parseExpr(m[3]),{}),v:ev(parseExpr(m[4]),{})});else main.push(l)}
+ if(main.length!==1)throw Error("微分方程请写 1 个方程，另起行写初始条件，如 y(0)=1");
+ const names=[...main[0].matchAll(/([a-zA-Z])('+)/g)];if(!names.length)throw Error("未找到导数记号，如 y'");const y=names[0][1];if(names.some(m=>m[1]!==y))throw Error("暂只支持单个未知函数");
+ const order=Math.max(...names.map(m=>m[2].length));if(order>4)throw Error("最高支持 4 阶");
+ const s=main[0].replace(new RegExp("(?<![a-zA-Z])"+y+"('*)\\s*\\(\\s*[xt]\\s*\\)","g"),y+"$1").replace(new RegExp(y+"('+)","g"),(m,q)=>" "+y+"_"+q.length+" ");
+ const parts=s.split("=");if(parts.length!==2)throw Error("方程需要且只能有一个等号");const l=parseExpr(parts[0]),r=parseExpr(parts[1]);
+ const all=varsOf(r,varsOf(l));const xv=all.has("t")?"t":"x",top=y+"_"+order;
+ const allowed=[xv,y,...Array.from({length:order},(_,i)=>y+"_"+(i+1))];for(const v of all)if(!allowed.includes(v))throw Error("方程中出现了无法确定的字母："+v);
+ const init=[];for(let k=0;k<order;k++){const c=ics.find(c=>c.y===y&&c.k===k);if(!c)throw Error(`缺少初始条件 ${y}${"'".repeat(k)}(x₀) = ?`);init.push(c)}
+ const x0=init[0].x;if(init.some(c=>c.x!==x0))throw Error("暂只支持初值问题（所有条件在同一点）");
+ const lin=linearIn({t:"sub",a:l,b:r},top);if(!lin)throw Error("最高阶导数必须是一次的（例如 y'^2 = x 请先改写成 y' = sqrt(x)）");
+ const names2=Array.from({length:order},(_,k)=>y+"'".repeat(k));
+ const env=(x,Y)=>{const e={[xv]:x,[y]:Y[0]};for(let k=1;k<order;k++)e[y+"_"+k]=Y[k];return e};
+ const raw=(x,Y)=>{const e=env(x,Y);return-ev(lin.b,e)/ev(lin.a,e)};
+ const F=(x,Y)=>{let d=raw(x,Y);if(!isFinite(d)){const d2=raw(x+1e-10*(1+Math.abs(x)),Y);if(Math.abs(d2)<1e6)d=d2}const k=Y.slice(1);k.push(d);return k};
+ const guard=[...guardsOf(lin.a),...guardsOf(lin.b),...(varsOf(lin.a).size?[lin.a]:[])].filter(g=>varsOf(g).size).map(g=>(x,Y)=>ev(g,env(x,Y)));
+ const end=opt.end===""||opt.end==null?x0+5:+opt.end;if(!isFinite(end)||end===x0)throw Error("终点设置有误");
+ const Y0=init.map(c=>c.v);if(!F(x0,Y0).every(isFinite))throw Error(`在初始点 ${xv} = ${fnum(x0)} 处方程无定义`);
+ const A=integrate(F,guard,x0,Y0,end,1e-10,true),vec=a=>a.length===1?fnum(a[0]):"("+a.map(fnum).join(", ")+")";
+ doc.h("化为一阶方程组");doc.p(`${order} 阶常微分方程初值问题，自变量 ${xv}。\n令 Y = (${names2.join(", ")})，则 Y′ = F(${xv}, Y)，最高阶导数由原方程直接解出。\n初值 Y(${fnum(x0)}) = ${vec(Y0)}`);
+ doc.h("自适应步长 Dormand–Prince（RK45）");doc.p(`每一步同时算 4 阶和 5 阶两个结果，用差值估计误差：\n误差大就缩小步长重算，误差小就放大步长。相对精度目标 10⁻¹⁰。\n实际走了 ${A.acc} 步，退回重算 ${A.rej} 次。`);
+ if(A.stiff!=null)doc.p(`在 ${xv} ≈ ${fnum(A.stiff)} 检测到刚性（显式法步长被稳定性卡住），之后改用隐式 Rosenbrock 4(3) 法。`);
+ doc.h("数值解表");doc.pre(xv.padEnd(18)+names2.map(s=>s.padEnd(18)).join("")+"\n"+A.checks.map(([x,Y])=>fnum(x).padEnd(18)+Y.map(v=>fnum(v).padEnd(18)).join("")).join("\n"));
+ if(A.fail){const at=fnum(Math.abs(A.x)<1e-9?0:+A.x.toPrecision(8));
+  const why=A.fail==="singular"?`在 ${xv} ≈ ${at} 处遇到奇点`:A.fail==="blow"?`解在 ${xv} ≈ ${at} 附近发散到无穷大`:A.fail==="domain"?`解在 ${xv} ≈ ${at} 处走出了方程的定义域`:`计算量过大，只算到 ${xv} ≈ ${at}`;
+  doc.warn(why+(A.fail==="steps"?"。":`，无法继续积分到 ${fnum(end)}。`));
+  doc.ans([A.fail==="steps"?`只计算到 ${xv} ≈ ${at}`:`解只在 ${x0<end?`${fnum(x0)} ≤ ${xv} < ${at}`:`${at} < ${xv} ≤ ${fnum(x0)}`} 上存在`],"这一段的数值见下面的图像和数值解表。")}
+ else{const B=integrate(F,guard,x0,Y0,end,1e-8,false),a=A.y[0],err=B.fail?NaN:Math.abs(a-B.y[0]);
+  doc.ans([{l:`${y}(${fnum(end)})`,a:fnum(a)},...A.y.slice(1).map((v,i)=>({l:`${names2[i+1]}(${fnum(end)})`,a:fnum(v)}))],(isFinite(err)?`误差估计约 ${err<1e-15?"10⁻¹⁵ 以内":err.toExponential(1)}（两种精度对比）。`:"")+(A.stiff!=null?"检测到刚性，已自动切换隐式法。":""))}
+ if(A.pts.length>1)doc.graph({type:"ode",name:y,xv,pts:A.pts.map(([x,Y])=>[x,Y[0]])})}
+/* ---------- 入口 ---------- */
+function solveRaw(input,opt={}){DIG=+opt.dig||10;const doc=Doc();
+ const text=normalize(input);const lines=text.split(/[\n;,、]+/).map(s=>s.trim()).filter(Boolean);
+ if(!lines.length)throw Error("请先输入方程");
+ doc.h("题目");doc.p(input.trim());
+ if(/'|d\^?\d?\s*\w\s*\/\s*d[xt]/.test(text)){solveODE(doc,lines,opt);return doc}
+ const eqs=lines.map(s=>{const p=s.split("=");if(p.length>2)throw Error("每行只能有一个等号："+s);if(p.some(t=>!t.trim()))throw Error("等号两边都要有内容");return{l:parseExpr(p[0]),r:p.length>1?parseExpr(p[1]):{t:"num",v:R0},s}});
+ const vs=new Set;eqs.forEach(e=>{varsOf(e.l,vs);varsOf(e.r,vs)});const vars=[...vs].sort((a,b)=>a.localeCompare(b,"en",{numeric:true}));
+ if(!vars.length){const e=eqs[0],a=ev(e.l,{}),b=ev(e.r,{});doc.ans(lines.length===1&&!lines[0].includes("=")?[{l:"值",a:fnum(a)}]:[`左边 = ${fnum(a)}，右边 = ${fnum(b)}，等式${Math.abs(a-b)<1e-9*(1+Math.abs(a))?"成立":"不成立"}。`],"没有未知数。");return doc}
+ const info={dens:[],approx:false};let polys=[];
+ for(const e of eqs){let f=null;try{f=toFrac({t:"sub",a:e.l,b:e.r},info)}catch(err){if(eqs.length===1&&vars.length===1&&/100|项数/.test(err.message))f=null;else if(vars.length>1&&/100|项数/.test(err.message))f=null;else throw err}if(!f){polys=null;break}polys.push(f.n)}
+ const linear=polys&&!info.dens.length&&polys.every(m=>[...m.values()].every(o=>Object.values(o.e).reduce((s,x)=>s+x,0)<=1));
+ const num=x=>x===""||x==null?null:isFinite(+x)?+x:ev(parseExpr(normalize(""+x)),{});
+ if(eqs.length===1&&vars.length===1){const v=vars[0],e=eqs[0];
+  if(polys){const p=uni(polys[0],v);if(info.dens.length){doc.h("分式方程：移项通分");doc.p((info.approx?"分子":`(${mstr(polys[0])})`)+" / 公分母 = 0，令分子为 0，并要求分母不为 0。")}
+   solvePoly(doc,p,v,info.dens,info.approx,e)}
+  else solveNumeric(doc,e,v,num(opt.lo),num(opt.hi));return doc}
+ if(linear){if(vars.length>30)throw Error("线性方程组最多支持 30 个未知数");solveLinear(doc,polys,vars,info.approx);
+  if(eqs.length===1&&vars.length===2&&!info.approx)diophantine(doc,polys[0],vars);
+  if(vars.length===2&&eqs.length<=4)doc.graph({type:"curves",eqs:eqs.map(e=>({l:e.l,r:e.r})),vars,pts:[]});return doc}
+ if(eqs.length<vars.length)throw Error(`有 ${vars.length} 个未知数（${vars.join("、")}）但只有 ${eqs.length} 个方程。非线性情形需要方程数与未知数相等；暂不支持含字母参数的求解。`);
+ solveSystem(doc,eqs,vars,polys,info);return doc}
+const backItem=it=>typeof it==="string"?back(it):{...it,l:back(it.l),x:it.x?back(it.x):it.x,parts:it.parts?.map(backItem)};
+function solve(input,opt){try{const d=solveRaw(input,opt);for(const b of d.b){if(b[0]==="ans"){b[1]=b[1].map(backItem);b[2]=back(b[2])}else if(b[0]!=="graph"&&b!==d.b[1])b[1]=back(b[1])}return d}catch(e){e.message=back(e.message);throw e}}
+</script>
+<script id="ui">
+"use strict";
+const $=id=>document.getElementById(id),inp=$("in"),EMPTY='<p class="empty">在计算器上输入方程，按“求解”，每一步会写在这张纸上。<br>不知道怎么输入？按“题型”看例子。</p>';
+let lastAns="",last="",second=false,hist=[],hp=0;
+try{hist=JSON.parse(localStorage.getItem("eqHist"))||[]}catch(e){}
+const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");
+
+/* 按键：[标签, 插入内容（| 为光标位置）, 样式, 第二标签, 第二插入] */
+const KEYS=[
+ ["x","x","v","z","z"],["y","y","v","t","t"],["(","("],[")",")"],["=","=","o"],
+ ["x²","^2","","x³","^3"],["xⁿ","^","","x⁻¹","^(-1)"],["√","sqrt(|)","","∛","cbrt(|)"],["|x|","|||","","y′","'"],["π","pi","","e","e"],
+ ["sin","sin(|)","","asin","asin(|)"],["cos","cos(|)","","acos","acos(|)"],["tan","tan(|)","","atan","atan(|)"],["ln","ln(|)","","eˣ","e^"],["lg","lg(|)","","log₂","log2(|)"],
+ ["7","7","n"],["8","8","n"],["9","9","n"],["删除","DEL","d"],["清空","AC","d"],
+ ["4","4","n"],["5","5","n"],["6","6","n"],["×","×","o"],["÷","÷","o"],
+ ["1","1","n"],["2","2","n"],["3","3","n"],["+","+","o"],["−","−","o"],
+ ["0","0","n"],[".",".","n"],["换行","\n"],["求解","GO","go"]];
+
+let ime=false;
+/* 输入法模式下，点计算器按键不主动弹出系统键盘 */
+function focusIn(){if(!ime||document.activeElement===inp)inp.focus({preventScroll:true})}
+function insert(v){let at=v.indexOf("|");if(v==="|||"){v="||";at=1}else if(at>=0)v=v.replace("|","");
+ const s=inp.selectionStart;inp.setRangeText(v,s,inp.selectionEnd,"end");if(at>=0)inp.setSelectionRange(s+at,s+at);changed()}
+function del(){let s=inp.selectionStart,e=inp.selectionEnd;const v=inp.value;
+ if(s===e){if(!s)return;const m=v.slice(0,s).match(/(asin|acos|atan|sinh|cosh|tanh|sin|cos|tan|sqrt|cbrt|abs|log2|log|ln|lg|exp)\($/);
+  if(m){s-=m[0].length;if(v[e]===")")e++}else{s--;if((v[s]==="("&&v[e]===")")||(v[s]==="|"&&v[e]==="|"))e++}}
+ inp.setRangeText("",s,e,"end");changed()}
+function setShift(on){second=on;$("calc").classList.toggle("on2",on);$("shift").setAttribute("aria-pressed",on);
+ [...$("keys").children].forEach((b,i)=>{const k=KEYS[i];if(k[3])b.firstChild.textContent=on?k[3]:k[0]})}
+for(const k of KEYS){const b=document.createElement("button");b.className="k "+(k[2]||"");b.textContent=k[0];if(k[3]){const s=document.createElement("small");s.textContent=k[3];b.appendChild(s)}
+ b.onclick=()=>{const v=second&&k[4]?k[4]:k[1];if(v==="GO")return run();if(v==="AC"){inp.value="";reset();changed()}else if(v==="DEL")del();else insert(v);if(second)setShift(false);focusIn()};$("keys").appendChild(b)}
+/* 点按键时不让输入框失去光标 */
+$("calc").addEventListener("mousedown",e=>{if(e.target.closest(".keys button,.tools button,#chips button,#go2"))e.preventDefault()});
+$("shift").onclick=()=>setShift(!second);
+const move=d=>{const p=Math.max(0,Math.min(inp.value.length,inp.selectionStart+d));focusIn();inp.setSelectionRange(p,p)};
+$("left").onclick=()=>move(-1);$("right").onclick=()=>move(1);
+$("prev").onclick=()=>{if(!hist.length){$("res").textContent="还没有解过题";return}hp=(hp+hist.length-1)%hist.length;inp.value=hist[hp];changed();focusIn()};
+
+/* 面板 */
+const panels=["pEx","pSet"],show=id=>{for(const p of panels)$(p).hidden=p!==id;document.querySelectorAll("[data-panel]").forEach(b=>b.classList.toggle("on",b.dataset.panel===id))};
+document.querySelectorAll("[data-panel]").forEach(b=>b.onclick=()=>show($(b.dataset.panel).hidden?b.dataset.panel:null));
+document.querySelectorAll(".close").forEach(b=>b.onclick=()=>show(null));
+for(const[n,v]of[["一次","3(x-2)+5=2x/3"],["二次","2x^2-4x-3=0"],["三次","x^3-3x+1=0"],["四次","x^4+2x^3-x+5=0"],["五次及以上","x^5-x-1=0"],["分式","1/(x-1)+1/(x+1)=1"],["指数与对数","e^x=3x+1"],["三角","sin(x)=x/2"],["三元一次","2x+y-z=8\n-3x-y+2z=-11\n-2x+y+2z=-3"],["非线性组","x^2+y^2=25\ny=x^2-5"],["不定方程","17x+5y=100"],["微分方程","y''+y=0\ny(0)=0\ny'(0)=1"],["超越方程组","sin(x)+cos(y)=0\nx^2+y^2=100"],["刚性微分方程","y'=1000(cos(x)-y)\ny(0)=0"]]){
+ const b=document.createElement("button");b.innerHTML=`<b>${n}</b><span>${esc(v.split("\n")[0])}</span>`;b.onclick=()=>{inp.value=v;show(null);changed();run()};$("ex").appendChild(b)}
+const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+function setIme(on){ime=on;$("ime").setAttribute("aria-pressed",on);$("go2").hidden=!on;inp.inputMode=on?"text":"none";inp.placeholder=on?"点这里，用输入法打字":"用下面的键盘输入方程";inp.blur();if(on)inp.focus();else if(matchMedia("(pointer: fine)").matches)inp.focus();store("eqIme",on)}
+$("ime").onclick=()=>setIme(!ime);$("go2").onclick=()=>run();
+
+/* 自定义未知数 */
+function checkName(n){if(!n)return"请输入符号";if(CUSTOM.includes(n))return"已经添加过了";if(n.length>8)return"最长 8 个字符";if(/[\s+\-*\/^=()|,;、.'√-]/.test(n))return"不能包含运算符、括号、空格或标点";if(/^\d+$/.test(n))return"不能是纯数字";if(n in FN||n==="pi")return"这是函数或常数的名字";if(/^[a-df-zA-DF-Z]$/.test(n))return"单个字母本来就是未知数，不用添加";if(CUSTOM.length>=12)return"最多添加 12 个";return""}
+function addName(raw){const n=normalize(raw.trim()),err=checkName(n);if(err){$("utip").textContent=err;return false}CUSTOM.push(n);store("eqVars",CUSTOM);drawChips();$("utip").textContent="";changed();return true}
+function drawChips(){$("chips").textContent="";CUSTOM.forEach((n,k)=>{const w=document.createElement("span");w.className="chip";
+  const a=document.createElement("button"),x=document.createElement("button");a.textContent=n;a.title="插入到方程";x.textContent="×";x.setAttribute("aria-label","删除未知数 "+n);
+  a.onclick=()=>{const p=inp.value[inp.selectionStart-1]||"";insert((/^\d/.test(n)&&/[\d.]/.test(p)?"×":"")+n);focusIn()};
+  x.onclick=()=>{CUSTOM.splice(k,1);store("eqVars",CUSTOM);drawChips();changed()};w.append(a,x);$("chips").appendChild(w)})}
+const openForm=on=>{$("uform").hidden=!on;$("addU").setAttribute("aria-expanded",on);$("utip").textContent="";if(on)$("uname").focus()};
+$("addU").onclick=()=>openForm($("uform").hidden);
+$("uform").onsubmit=e=>{e.preventDefault();if(addName($("uname").value)){$("uname").value="";openForm(false)}};
+/* 输入里出现未定义的符号时，给一个一键添加 */
+function suggest(v){let t=normalize(v);for(const n of[...CUSTOM].sort((a,b)=>b.length-a.length))t=t.split(n).join(" ");
+ const bad=[...new Set(t.replace(/[\s0-9a-zA-Z.+\-*\/^()=|,;、'√]/g,""))].slice(0,4),tip=$("utip");tip.textContent="";
+ for(const c of bad){if(checkName(c))continue;const b=document.createElement("button");b.textContent="把 "+c+" 设为未知数";b.onclick=()=>addName(c);tip.appendChild(b)}}
+
+let figs=[];
+const short_=0,touch=matchMedia("(pointer: coarse)").matches;
+/* ---------- 图像 ---------- */
+const nice=span=>{const raw=span/6,p=Math.pow(10,Math.floor(Math.log10(raw))),m=raw/p;return(m<1.5?1:m<3.5?2:m<7.5?5:10)*p};
+const tick=(v,step)=>{if(Math.abs(v)<step/1e6)return"0";const d=Math.max(0,-Math.floor(Math.log10(step)+1e-9));return(Math.abs(v)>=1e7||step<1e-7?v.toExponential(2):v.toFixed(Math.min(d,10))).replace(/-/g,"−")};
+const short=v=>fnum(+v.toPrecision(7));
+const quant=(ys,q)=>ys[Math.min(ys.length-1,Math.max(0,Math.floor(ys.length*q)))];
+function yRange(ys,zero){ys=ys.filter(isFinite).sort((a,b)=>a-b);if(!ys.length)return[-5,5];let lo=quant(ys,.04),hi=quant(ys,.96);if(zero){lo=Math.min(lo,0);hi=Math.max(hi,0)}if(!(hi-lo>1e-9*(1+Math.abs(hi)))){lo-=1;hi+=1}const p=(hi-lo)*.14;return[lo-p,hi+p]}
+/* 每种图给出：初始视窗、是否等比例、绘制函数、读数 */
+function model(g,mode){
+ if(mode==="complex")return{equal:true,init(){const r=Math.max(...g.complex.map(z=>Math.hypot(...z)),1e-9)*1.35;return[-r,r,-r,r]},
+  draw(c,V){c.dot(g.complex,"--red")},read(x,y){let best;for(const z of g.complex){const d=Math.hypot(c2(z[0],x),c2(z[1],y));if(!best||d<best[0])best=[d,z]}return`实部 ${short(x)}，虚部 ${short(y)}`},axes:["实部","虚部"]};
+ if(g.type==="fn"){const node=diffNode(g.eq),f=x=>ev(node,{[g.v]:x});
+  return{init(){const ys=[];for(let i=0;i<=600;i++)ys.push(f(g.lo+(g.hi-g.lo)*i/600));let[y0,y1]=yRange(ys,true);const R_=g.xs;if(R_.length>1){const a=Math.min(...R_),b=Math.max(...R_),m=(b-a)*.05;let M_=0;for(let i=0;i<=300;i++){const y=Math.abs(f(a-m+(b-a+2*m)*i/300));if(isFinite(y))M_=Math.max(M_,y)}if(M_>0){y0=Math.max(y0,-3*M_);y1=Math.min(y1,3*M_)}}return[g.lo,g.hi,y0,y1]},
+  draw(c,V){const[x0,x1,y0,y1]=V,n=Math.ceil(c.w),h=y1-y0;const env=(a,b)=>iev(node,{[g.v]:{v:[a,b],d:[[1,1]],ok:true}},1);
+   c.begin("--acc",2);let pen=false,px=0,py=0;
+   for(let i=0;i<=n*6;i++){const x=x0+(x1-x0)*i/(n*6),y=f(x);if(!isFinite(y)){pen=false;continue}
+    if(pen&&Math.abs(y-py)>h*.5){const r=env(px,x);if(!r.ok||!r.v||!isFinite(r.v[0])||!isFinite(r.v[1]))pen=false}
+    const yy=Math.max(y0-h,Math.min(y1+h,y));pen?c.line(x,yy):c.move(x,yy);pen=true;px=x;py=y}
+   c.stroke();c.dot(g.xs.map(x=>[x,0]),"--red",g.xs.length>60?2.5:4.5)},
+  read(x,y,V,w){const near=g.xs.find(r=>Math.abs(r-x)<(V[1]-V[0])/w*7);return near!==undefined?`根 ${g.v} ≈ ${fnum(near)}`:`${g.v} = ${short(x)}，左 − 右 = ${isFinite(f(x))?short(f(x)):"无定义"}`}}}
+ if(g.type==="ode"){const P=g.pts;return{init(){const xs=P.map(p=>p[0]),a=Math.min(...xs),b=Math.max(...xs),w=(b-a)*.04||1;
+    const grid=[];let j=0;const s=a<b&&P[0][0]>P[P.length-1][0]?P.slice().reverse():P;for(let i=0;i<=400;i++){const x=a+(b-a)*i/400;while(j<s.length-2&&s[j+1][0]<x)j++;grid.push(s[j][1])}return[a-w,b+w,...yRange(grid,false)]},
+  draw(c,V){const h=V[3]-V[2];c.begin("--acc",2);P.forEach(([x,y],i)=>{const yy=Math.max(V[2]-h,Math.min(V[3]+h,y));i?c.line(x,yy):c.move(x,yy)});c.stroke();c.dot([P[0]],"--red",4.5)},
+  read(x,y){let best=P[0];for(const p of P)if(Math.abs(p[0]-x)<Math.abs(best[0]-x))best=p;return`${g.xv} = ${short(best[0])}，${g.name} = ${short(best[1])}`}}}
+ /* 二元曲线 */
+ const nodes=g.eqs.map(diffNode),[vx,vy]=g.vars,colors=["--acc","--c2","--c3","--mute"];
+ return{equal:true,init(){const P=g.pts.filter(p=>p.every(isFinite));if(!P.length)return[-10,10,-10,10];const xs=P.map(p=>p[0]),ys=P.map(p=>p[1]),cx=(Math.min(...xs)+Math.max(...xs))/2,cy=(Math.min(...ys)+Math.max(...ys))/2,span=Math.max(Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys)),r=span>1e-9?Math.max(span*.82,2):6;return[cx-r,cx+r,cy-r,cy+r]},
+  draw(c,V){const[x0,x1,y0,y1]=V,nx=Math.ceil(c.w/3),ny=Math.ceil(c.h/3),dx=(x1-x0)/nx,dy=(y1-y0)/ny;
+   nodes.forEach((node,k)=>{const F=(x,y)=>ev(node,{[vx]:x,[vy]:y});const G=[];for(let j=0;j<=ny;j++){const row=new Float64Array(nx+1);for(let i=0;i<=nx;i++)row[i]=F(x0+(i+.0013)*dx,y0+(j+.0017)*dy);G.push(row)}
+    c.begin(colors[k%4],2);for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const v=[G[j][i],G[j][i+1],G[j+1][i+1],G[j+1][i]];if(!v.every(isFinite))continue;const xa=x0+(i+.0013)*dx,ya=y0+(j+.0017)*dy,pts=[[xa,ya],[xa+dx,ya],[xa+dx,ya+dy],[xa,ya+dy]],cut=[];
+      for(let e=0;e<4;e++){const a=v[e],b=v[(e+1)%4];if((a<0)!==(b<0)){const t=a/(a-b),p=pts[e],q=pts[(e+1)%4],z=[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t];const fz=Math.abs(F(z[0],z[1]));if(fz<=Math.max(Math.abs(a),Math.abs(b)))cut.push(z)}}
+      for(let e=0;e+1<cut.length;e+=2){c.move(...cut[e]);c.line(...cut[e+1])}}
+    c.stroke()});c.dot(g.pts,"--red",4.5)},
+  read(x,y,V,w){const tol=(V[1]-V[0])/w*8,p=g.pts.find(p=>Math.hypot(p[0]-x,p[1]-y)<tol);return p?`交点 (${fnum(p[0])}, ${fnum(p[1])})`:`${vx} = ${short(x)}，${vy} = ${short(y)}`},axes:[back(vx),back(vy)],legend:g.eqs.length}}
+const c2=(a,b)=>a-b;
+function Figure(g){const el=document.createElement("section");el.className="fig";
+ let mode=g.complex&&!g.xs.length?"complex":g.type,M,V,home,cv,ctx,raf;
+ el.innerHTML=`<div class="head"><h2>图像</h2><div class="tabs">${g.complex?'<button class="txt" data-m="fn">函数曲线</button><button class="txt" data-m="complex">复平面上的根</button>':""}</div></div>
+ <div class="box"><canvas role="img" aria-label="方程图像，可拖动和缩放"></canvas><div class="read"></div><div class="zoom"><button data-z="0.6" aria-label="放大">＋</button><button data-z="1.6667" aria-label="缩小">−</button><button data-z="0">复位</button></div></div>`;
+ cv=el.querySelector("canvas");const read=el.querySelector(".read");
+ const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+ function fit(){M=model(g,mode);V=M.init();home=V.slice();read.textContent=""}
+ /* 等比例视窗：按画布宽高比扩展短边 */
+ function view(w,h){if(!M.equal)return V;let[a,b,c,d]=V;const cx=(a+b)/2,cy=(c+d)/2;let sx=(b-a)/w,sy=(d-c)/h;const s=Math.max(sx,sy);return[cx-s*w/2,cx+s*w/2,cy-s*h/2,cy+s*h/2]}
+ function paint(){raf=0;const w=cv.clientWidth,h=cv.clientHeight,r=devicePixelRatio||1;if(!w)return;cv.width=w*r;cv.height=h*r;ctx=cv.getContext("2d");ctx.setTransform(r,0,0,r,0,0);
+  const W=view(w,h),[x0,x1,y0,y1]=W,X=x=>(x-x0)/(x1-x0)*w,Y=y=>h-(y-y0)/(y1-y0)*h;
+  const sx=nice(x1-x0),sy=M.equal?sx:nice(y1-y0),ax=Math.max(0,Math.min(w,X(0))),ay=Math.max(0,Math.min(h,Y(0)));
+  ctx.lineWidth=1;ctx.strokeStyle=css("--grid");ctx.beginPath();
+  for(let x=Math.ceil(x0/sx)*sx,i=0;x<=x1&&i<60;x+=sx,i++){ctx.moveTo(X(x),0);ctx.lineTo(X(x),h)}for(let y=Math.ceil(y0/sy)*sy,i=0;y<=y1&&i<60;y+=sy,i++){ctx.moveTo(0,Y(y));ctx.lineTo(w,Y(y))}ctx.stroke();
+  ctx.strokeStyle=css("--mute");ctx.globalAlpha=.55;ctx.beginPath();if(y0<0&&y1>0){ctx.moveTo(0,Y(0));ctx.lineTo(w,Y(0))}if(x0<0&&x1>0){ctx.moveTo(X(0),0);ctx.lineTo(X(0),h)}ctx.stroke();ctx.globalAlpha=1;
+  ctx.fillStyle=css("--mute");ctx.font="11px system-ui";ctx.textAlign="center";const ty=Math.min(h-5,Math.max(12,ay+13));
+  let lastR=-99;for(let x=Math.ceil(x0/sx)*sx,i=0;x<=x1&&i<60;x+=sx,i++){const t=tick(x,sx),px=X(x),tw=ctx.measureText(t).width;if(px-tw/2>lastR+8&&px>tw/2+2&&px<w-tw/2-2){ctx.fillText(t,px,ty);lastR=px+tw/2}}
+  const left=ax>36;ctx.textAlign=left?"right":"left";for(let y=Math.ceil(y0/sy)*sy,i=0;y<=y1&&i<60;y+=sy,i++){const t=tick(y,sy),py=Y(y);if(t!=="0"&&py>10&&py<h-4)ctx.fillText(t,left?ax-4:ax+4,py+4)}
+  if(M.axes){ctx.textAlign="right";ctx.fillText(M.axes[0],w-6,Math.max(12,Math.min(h-18,ay-6)));ctx.textAlign="left";ctx.fillText(M.axes[1],Math.min(w-40,ax+6),12)}
+  M.draw({w,h,begin(col,lw){ctx.strokeStyle=css(col);ctx.lineWidth=lw;ctx.lineJoin="round";ctx.beginPath()},move:(x,y)=>ctx.moveTo(X(x),Y(y)),line:(x,y)=>ctx.lineTo(X(x),Y(y)),stroke:()=>ctx.stroke(),
+    dot(P,col,rad=5){ctx.fillStyle=css(col);ctx.strokeStyle=css("--paper");ctx.lineWidth=1.5;for(const[x,y]of P){const px=X(x),py=Y(y);if(px<-9||px>w+9||py<-9||py>h+9)continue;ctx.beginPath();ctx.arc(px,py,rad,0,7);ctx.fill();if(rad>3)ctx.stroke()}}},W)}
+ const redraw=()=>{if(!raf)raf=requestAnimationFrame(paint)};
+ function zoom(k,px,py){const w=cv.clientWidth,h=cv.clientHeight,W=view(w,h),x=W[0]+(W[1]-W[0])*px/w,y=W[3]-(W[3]-W[2])*py/h;
+  const n=[x+(W[0]-x)*k,x+(W[1]-x)*k,y+(W[2]-y)*k,y+(W[3]-y)*k];if(n[1]-n[0]<1e-9*(1+Math.abs(x))||n[1]-n[0]>1e12)return;V=n;redraw()}
+ el.querySelectorAll("[data-z]").forEach(b=>b.onclick=()=>{const k=+b.dataset.z;if(!k){V=home.slice();redraw()}else zoom(k,cv.clientWidth/2,cv.clientHeight/2)});
+ el.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{mode=b.dataset.m;el.querySelectorAll("[data-m]").forEach(c=>c.setAttribute("aria-pressed",c===b));fit();redraw()});
+ const P=new Map;const at=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+ cv.addEventListener("pointerdown",e=>{cv.setPointerCapture(e.pointerId);P.set(e.pointerId,at(e))});
+ cv.addEventListener("pointermove",e=>{const p=at(e),w=cv.clientWidth,h=cv.clientHeight;
+  if(P.has(e.pointerId)){const q=P.get(e.pointerId);if(P.size===2){const o=[...P.entries()].find(([id])=>id!==e.pointerId)[1],d0=Math.hypot(q[0]-o[0],q[1]-o[1]),d1=Math.hypot(p[0]-o[0],p[1]-o[1]);if(d0&&d1)zoom(d0/d1,(p[0]+o[0])/2,(p[1]+o[1])/2)}
+    else{const W=view(w,h),dx=(p[0]-q[0])/w*(W[1]-W[0]),dy=(p[1]-q[1])/h*(W[3]-W[2]);V=[W[0]-dx,W[1]-dx,W[2]+dy,W[3]+dy];redraw()}P.set(e.pointerId,p)}
+  const W=view(w,h);read.textContent=M.read(W[0]+(W[1]-W[0])*p[0]/w,W[3]-(W[3]-W[2])*p[1]/h,W,w)});
+ const up=e=>P.delete(e.pointerId);cv.addEventListener("pointerup",up);cv.addEventListener("pointercancel",up);cv.addEventListener("pointerleave",()=>{if(!P.size)read.textContent=""});
+ cv.addEventListener("wheel",e=>{if(!(e.ctrlKey||e.metaKey||document.activeElement===cv))return;e.preventDefault();zoom(Math.exp(e.deltaY*.0015),...at(e))},{passive:false});
+ cv.tabIndex=0;cv.title=touch?"拖动平移，双指缩放":"拖动平移；点一下图像后可用滚轮缩放";
+ el.querySelectorAll("[data-m]").forEach(c=>c.setAttribute("aria-pressed",c.dataset.m===(mode==="complex"?"complex":"fn")));fit();return{el,redraw}}
+new ResizeObserver(()=>figs.forEach(f=>f.redraw())).observe($("body"));
+matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change",()=>figs.forEach(f=>f.redraw()));
+
+/* 屏幕：规范写法与题型识别 */
+const pretty=s=>normalize(s).replace(/sqrt/g,"√").replace(/cbrt/g,"∛").replace(/pi/g,"π").replace(/\^\((\d+)\)|\^(\d+)(?![\d.])/g,(m,a,b)=>sup(a||b)).replace(/\*/g,"·").replace(/-/g,"−").replace(/\n/g,"；");
+let found=[];
+function detect(s){found=[];if(!s.trim())return"等待输入";const t=normalize(s);if(/'|d\^?\d?\s*\w\s*\/\s*d[xt]/.test(t))return"常微分方程";
+ try{const es=t.split(/[\n;,、]+/).filter(x=>x.trim()).map(l=>{const p=l.split("=");if(p.length>2)throw 0;return{t:"sub",a:parseExpr(p[0]),b:p.length>1?parseExpr(p[1]):{t:"num",v:R0}}});
+  const vs=new Set;es.forEach(e=>varsOf(e,vs));const n=vs.size;found=[...vs].map(back);if(!n)return"算式核对";
+  const info={dens:[],approx:false};let ps;try{ps=es.map(e=>toFrac(e,info))}catch(e){ps=[null]}
+  if(ps.some(p=>!p))return es.length>1?"非线性方程组":"超越方程";
+  const d=Math.max(0,...ps.flatMap(p=>[...p.n.values()].map(o=>Object.values(o.e).reduce((a,b)=>a+b,0)))),cn=k=>"零一二三四五六七八九"[k]||k;
+  if(info.dens.length)return"分式方程";
+  if(es.length===1&&n===1)return d?`一元${cn(d)}次方程`:"恒等式或矛盾式";
+  if(d<=1)return es.length===1&&n===2?"二元一次不定方程":`${cn(n)}元一次方程组`;
+  return es.length<n?"还差方程":`${cn(n)}元非线性方程组`}catch(e){return"输入中"}}
+let timer;
+function changed(){clearTimeout(timer);$("res").textContent="";$("jump").hidden=true;
+ timer=setTimeout(()=>{const v=inp.value;const kind=detect(v);$("kind").textContent=kind+(found.length?"（未知数 "+found.join("、")+"）":"");suggest(v);let p="";try{p=v.trim()?pretty(v):""}catch(e){}$("pretty").textContent=p},120)}
+function reset(){last="";lastAns="";figs=[];$("copyA").disabled=true;$("body").innerHTML=EMPTY;$("msg").textContent="";$("fallback").hidden=true;$("copy").disabled=$("dl").disabled=true}
+
+function render(d){const blocks=d.b.slice(),answers=blocks.filter(b=>b[0]==="ans"),warns=blocks.filter(b=>b[0]==="warn").map(b=>b[1]);
+ const ansHtml=([,items,note,title])=>{const line=it=>`<p>${esc(itemText(it))}</p>`,n=40;
+  return`<div class="ans"><b>${esc(title)}</b>${items.slice(0,n).map(line).join("")}${items.length>n?`<details><summary>显示其余 ${items.length-n} 个</summary>${items.slice(n).map(line).join("")}</details>`:""}${note?`<p class="note">${esc(note)}</p>`:""}</div>`};
+ const g=blocks.find(b=>b[0]==="graph");
+ $("body").innerHTML=warns.map(w=>`<div class="warn" role="alert">${esc(w)}</div>`).join("")+blocks.map(b=>{const[k,v]=b;return k==="h"?`<h3>${esc(v)}</h3>`:k==="p"?`<p>${esc(v)}</p>`:k==="pre"?`<pre>${esc(v)}</pre>`:k==="ans"?ansHtml(b):""}).join("");
+ if(g){const f=Figure(g[1]);figs.push(f);$("body").appendChild(f.el);f.redraw()}
+ lastAns=answers.flatMap(b=>b[1].map(itemText)).join("\n");
+ $("res").textContent=(warns.length?"⚠ 结果可能不完整\n":"")+lastAns+(answers.length?"\n"+answers.map(b=>b[2]).filter(Boolean).join("\n"):"");$("res").scrollTop=0}
+function run(){show(null);if(ime)inp.blur();const src=inp.value;reset();$("res").textContent="计算中…";
+ setTimeout(()=>{try{const d=solve(src,{lo:$("lo").value.trim(),hi:$("hi").value.trim(),end:$("end").value.trim(),dig:$("dig").value});
+   last=d.text();render(d);$("jump").hidden=false;$("copy").disabled=$("dl").disabled=$("copyA").disabled=false;
+   hist=[...hist.filter(x=>x!==src),src].slice(-30);hp=hist.length-1;try{localStorage.setItem("eqHist",JSON.stringify(hist))}catch(e){}}
+  catch(e){$("res").textContent="无法求解："+(e instanceof RangeError?"数值过大或表达式过于复杂":e.message)}},30)}
+
+inp.addEventListener("input",changed);
+inp.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing&&!matchMedia("(pointer: coarse)").matches){e.preventDefault();run()}});
+$("jump").onclick=()=>$("paper").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
+function copyText(text,what){const fail=()=>{const t=$("fallback");t.hidden=false;t.value=text;t.select();let ok=false;try{ok=document.execCommand("copy")}catch(e){}if(ok){t.hidden=true;$("msg").textContent="已复制"+what}else $("msg").textContent="请长按或全选下方文字手动复制"};
+ if(navigator.clipboard?.writeText)navigator.clipboard.writeText(text).then(()=>$("msg").textContent="已复制"+what,fail);else fail()}
+$("copy").onclick=()=>copyText(last,"解题过程");$("copyA").onclick=()=>copyText(lastAns,"答案");
+$("dl").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["﻿"+last],{type:"text/plain;charset=utf-8"}));a.download="解题过程.txt";a.click()};
+try{for(const n of JSON.parse(localStorage.getItem("eqVars"))||[])if(!checkName(n))CUSTOM.push(n)}catch(e){}
+drawChips();reset();changed();
+try{if(JSON.parse(localStorage.getItem("eqIme")))setIme(true)}catch(e){}
+if(!ime&&matchMedia("(pointer: fine)").matches)focusIn();
+</script>
+</body>
+</html>

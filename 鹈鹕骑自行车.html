@@ -1,0 +1,1040 @@
+<!-- 娱乐项目声明：本作品为娱乐项目，仅供学习与消遣，请勿用于正式用途。作者并不会写代码，但对 HTML 这种使用方便的语言有很大兴趣，因此让 AI 帮忙开发了这个作品。本作品由 AI 独立完成：Claude Sonnet 5.5（克劳德），作者仅提出想法并测试。 -->
+
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>鹈鹕骑自行车</title>
+<meta name="claude:search" content="一个可交互的三维场景：一只戴黄色头盔、系红围巾的卡通白鹈鹕，在海边公路上蹬着青绿色自行车。可以拖动 360 度旋转、缩放、切换视角、改变时间和颜色、按车铃。也可以叫作鹈鹕骑自行车三维模型，Three.js 小玩具。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  /* Layout: the scene fills the viewport; title top-left, panel toggle top-right, one control dock along the bottom. */
+  :root {
+    --page: #cfe6f3;
+    --ink: #16222e;
+    --ink-soft: #3f5062;
+    --panel: rgba(255, 252, 246, 0.86);
+    --panel-line: rgba(22, 34, 46, 0.14);
+    --accent: #0e8f9c;
+    --accent-ink: #ffffff;
+    --font-display: "Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+    --font-ui: "Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --page: #15212d; --ink: #eaf2f8; --ink-soft: #b3c3d1;
+      --panel: rgba(18, 26, 36, 0.8); --panel-line: rgba(234, 242, 248, 0.2);
+      --accent: #5cd3de; --accent-ink: #06222a; color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --page: #15212d; --ink: #eaf2f8; --ink-soft: #b3c3d1;
+    --panel: rgba(18, 26, 36, 0.8); --panel-line: rgba(234, 242, 248, 0.2);
+    --accent: #5cd3de; --accent-ink: #06222a; color-scheme: dark;
+  }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--page); color: var(--ink); font-family: var(--font-ui); overflow: hidden; }
+  #app { position: relative; height: 100%; overflow: hidden; }
+  #stage { position: absolute; inset: 0; }
+  #stage canvas { display: block; width: 100%; height: 100%; cursor: grab; outline: none; }
+  #stage canvas:active { cursor: grabbing; }
+  #stage canvas:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+  .title {
+    position: absolute; top: 14px; left: max(16px, env(safe-area-inset-left, 0px)); right: calc(max(16px, env(safe-area-inset-right, 0px)) + 120px);
+    pointer-events: none; max-width: 28rem;
+  }
+  .title h1 { margin: 0; font: 700 clamp(1.25rem, 3.4vw, 1.75rem)/1.15 var(--font-display); letter-spacing: -0.01em; color: #10202e; text-shadow: 0 1px 0 rgba(255,255,255,.55); }
+  .title p { margin: 6px 0 0; font-size: 0.8125rem; line-height: 1.5; color: #2f4254; text-shadow: 0 1px 0 rgba(255,255,255,.5); }
+  .toggle { position: absolute; top: 14px; right: max(16px, env(safe-area-inset-right, 0px)); }
+  .dock {
+    position: absolute; left: 0; right: 0; bottom: max(12px, env(safe-area-inset-bottom, 0px)); max-height: 46%; overflow-y: auto;
+    padding: 2px max(16px, env(safe-area-inset-right, 0px)) 2px max(16px, env(safe-area-inset-left, 0px));
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; pointer-events: none;
+  }
+  .panel {
+    pointer-events: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 5px;
+    background: var(--panel); border: 1px solid var(--panel-line); border-radius: 14px;
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 6px 24px rgba(10, 30, 50, 0.16);
+  }
+  .panel button, .toggle {
+    font: 500 0.8125rem/1 var(--font-ui); color: var(--ink); background: transparent; border: 0; border-radius: 9px;
+    padding: 9px 11px; cursor: pointer; min-height: 36px;
+  }
+  .toggle { background: var(--panel); border: 1px solid var(--panel-line); box-shadow: 0 6px 24px rgba(10, 30, 50, 0.16); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+  .panel button:hover, .toggle:hover { background: color-mix(in srgb, var(--ink) 10%, var(--panel)); }
+  .panel button:focus-visible, .toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .panel button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+  .panel button[hidden] { display: none; }
+  .lbl { padding: 0 4px 0 8px; font-size: 0.75rem; font-weight: 500; color: var(--ink-soft); }
+  .sep { width: 1px; align-self: stretch; margin: 4px 4px; background: var(--panel-line); }
+  .panel button.sw { width: 22px; height: 22px; min-height: 0; padding: 0; border-radius: 50%; background: var(--c); border: 2px solid var(--panel-line); }
+  .panel button.sw:hover { background: var(--c); transform: scale(1.12); }
+  .panel button.sw[aria-pressed="true"] { background: var(--c); box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--accent); }
+  .speed { display: flex; align-items: center; gap: 8px; padding: 0 10px 0 6px; font-size: 0.8125rem; font-weight: 500; color: var(--ink-soft); }
+  .speed input { width: 84px; accent-color: var(--accent); }
+  #msg {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); margin: 0; padding: 12px 16px; max-width: min(90%, 26rem);
+    text-align: center; font-size: 0.875rem; background: var(--panel); color: var(--ink); border: 1px solid var(--panel-line); border-radius: 12px;
+  }
+  @media (max-width: 560px) { .panel button { padding: 9px 9px; } .speed input { width: 64px; } .title { right: calc(max(16px, env(safe-area-inset-right, 0px)) + 96px); } }
+</style>
+<div id="app" lang="zh-CN">
+  <div id="stage"></div>
+  <header class="title">
+    <h1>鹈鹕骑自行车</h1>
+    <p>拖动旋转，滚轮或双指缩放，按 B 键按车铃。</p>
+  </header>
+  <button type="button" class="toggle" id="btnHide" aria-expanded="true" aria-controls="dock" data-on="隐藏面板" data-off="显示面板">隐藏面板</button>
+  <div class="dock" id="dock">
+    <div class="panel" role="group" aria-label="视角">
+      <button type="button" data-view="three">斜视</button>
+      <button type="button" data-view="side">侧面</button>
+      <button type="button" data-view="front">正面</button>
+      <button type="button" data-view="back">背面</button>
+      <button type="button" data-view="top">俯视</button>
+      <span class="sep" aria-hidden="true"></span>
+      <button type="button" id="btnReset">重置</button>
+    </div>
+    <div class="panel" role="group" aria-label="动作">
+      <button type="button" id="btnSpin" aria-pressed="true">自动旋转</button>
+      <button type="button" id="btnRide" aria-pressed="true">蹬车</button>
+      <label class="speed" for="speed">速度 <input id="speed" type="range" min="0" max="2" step="0.05" value="1"></label>
+    </div>
+    <div class="panel" role="group" aria-label="外观">
+      <button type="button" data-tod="day" aria-pressed="true">白天</button>
+      <button type="button" data-tod="dusk" aria-pressed="false">黄昏</button>
+      <button type="button" data-tod="night" aria-pressed="false">夜晚</button>
+      <span class="sep" aria-hidden="true"></span>
+      <span class="lbl">车架</span><button type="button" class="sw" data-sw="frame" data-color="#12a3b0" style="--c:#12a3b0" aria-label="青绿" title="青绿" aria-pressed="true"></button><button type="button" class="sw" data-sw="frame" data-color="#ef5a5a" style="--c:#ef5a5a" aria-label="珊瑚红" title="珊瑚红" aria-pressed="false"></button><button type="button" class="sw" data-sw="frame" data-color="#7a5af8" style="--c:#7a5af8" aria-label="紫罗兰" title="紫罗兰" aria-pressed="false"></button><button type="button" class="sw" data-sw="frame" data-color="#7bc043" style="--c:#7bc043" aria-label="草绿" title="草绿" aria-pressed="false"></button><button type="button" class="sw" data-sw="frame" data-color="#3b4252" style="--c:#3b4252" aria-label="石墨" title="石墨" aria-pressed="false"></button>
+      <span class="lbl">头盔</span><button type="button" class="sw" data-sw="helmet" data-color="#ffd43b" style="--c:#ffd43b" aria-label="黄" title="黄" aria-pressed="true"></button><button type="button" class="sw" data-sw="helmet" data-color="#ef4444" style="--c:#ef4444" aria-label="红" title="红" aria-pressed="false"></button><button type="button" class="sw" data-sw="helmet" data-color="#3b82f6" style="--c:#3b82f6" aria-label="蓝" title="蓝" aria-pressed="false"></button><button type="button" class="sw" data-sw="helmet" data-color="#f8fafc" style="--c:#f8fafc" aria-label="白" title="白" aria-pressed="false"></button><button type="button" class="sw" data-sw="helmet" data-color="#111827" style="--c:#111827" aria-label="黑" title="黑" aria-pressed="false"></button>
+      <span class="lbl">围巾</span><button type="button" class="sw" data-sw="scarf" data-color="#e24a5b" style="--c:#e24a5b" aria-label="红" title="红" aria-pressed="true"></button><button type="button" class="sw" data-sw="scarf" data-color="#f59e0b" style="--c:#f59e0b" aria-label="橙" title="橙" aria-pressed="false"></button><button type="button" class="sw" data-sw="scarf" data-color="#22c55e" style="--c:#22c55e" aria-label="绿" title="绿" aria-pressed="false"></button><button type="button" class="sw" data-sw="scarf" data-color="#6366f1" style="--c:#6366f1" aria-label="靛蓝" title="靛蓝" aria-pressed="false"></button><button type="button" class="sw" data-sw="scarf" data-color="#f8fafc" style="--c:#f8fafc" aria-label="白" title="白" aria-pressed="false"></button>
+    </div>
+    <div class="panel" role="group" aria-label="工具">
+      <button type="button" id="btnBell">车铃</button>
+      <button type="button" id="btnXray" aria-pressed="false">线框</button>
+      <button type="button" id="btnFull">全屏</button>
+    </div>
+  </div>
+  <p id="msg" role="status">正在加载三维场景…</p>
+</div>
+<script>window.I18N = {"loadFail": "三维库加载失败，请检查网络后刷新页面。", "noWebgl": "当前浏览器无法启用 WebGL，因此不能显示三维场景。", "canvas": "鹈鹕骑自行车的三维视图。拖动旋转，滚轮缩放，方向键也可以旋转。"};</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function () {
+'use strict';
+const T = window.THREE;
+const L = window.I18N || {};
+const stage = document.getElementById('stage');
+const msg = document.getElementById('msg');
+function fail(text) { msg.textContent = text; msg.hidden = false; }
+if (!T) { fail(L.loadFail || 'The 3D library could not be loaded. Check your connection and reload the page.'); return; }
+let renderer;
+try { renderer = new T.WebGLRenderer({ antialias: true }); }
+catch (e) { fail(L.noWebgl || 'This browser could not start WebGL, so the 3D scene cannot be shown.'); return; }
+
+/* ---------- helpers ---------- */
+const V = (x, y, z) => new T.Vector3(x, y, z);
+const X_AXIS = V(1, 0, 0), Y_AXIS = V(0, 1, 0), Z_AXIS = V(0, 0, 1);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const mat = (color, o) => new T.MeshStandardMaterial(Object.assign({ color: color, roughness: 0.6, metalness: 0 }, o || {}));
+const UNIT = new T.SphereGeometry(1, 28, 20);
+const _t = V(0, 0, 0);
+
+function ellipsoid(m, sx, sy, sz, x, y, z) {
+  const mesh = new T.Mesh(UNIT, m);
+  mesh.scale.set(sx, sy, sz);
+  mesh.position.set(x, y, z);
+  return mesh;
+}
+function ball(m, r, p) {
+  const mesh = new T.Mesh(UNIT, m);
+  mesh.scale.set(r, r, r);
+  mesh.position.copy(p);
+  return mesh;
+}
+function placeLimb(mesh, a, b) {
+  mesh.position.copy(a).add(b).multiplyScalar(0.5);
+  _t.copy(b).sub(a).normalize();
+  mesh.quaternion.setFromUnitVectors(Y_AXIS, _t);
+}
+function limb(a, b, r0, r1, m, seg) {
+  const geo = new T.CylinderGeometry(r1, r0, a.distanceTo(b), seg || 14, 1);
+  const mesh = new T.Mesh(geo, m);
+  placeLimb(mesh, a, b);
+  return mesh;
+}
+function blade(p, dir, len, wid, th, m, roll) {
+  const mesh = new T.Mesh(UNIT, m);
+  mesh.scale.set(len / 2, th / 2, wid / 2);
+  const d = dir.clone().normalize();
+  const q = new T.Quaternion().setFromUnitVectors(X_AXIS, d);
+  if (roll) q.multiply(new T.Quaternion().setFromAxisAngle(X_AXIS, roll));
+  mesh.quaternion.copy(q);
+  mesh.position.copy(p).addScaledVector(d, len / 2);
+  return mesh;
+}
+/* a thin overlapping feather plate lying on a surface (thickness axis follows the surface normal) */
+function plate(p, dir, nrm, len, wid, th, m) {
+  const d = dir.clone().normalize();
+  const q = new T.Quaternion().setFromUnitVectors(X_AXIS, d);
+  const ly = Y_AXIS.clone().applyQuaternion(q);
+  const n2 = nrm.clone().addScaledVector(d, -nrm.dot(d)).normalize();
+  const ang = Math.atan2(new T.Vector3().crossVectors(ly, n2).dot(d), ly.dot(n2));
+  q.multiply(new T.Quaternion().setFromAxisAngle(X_AXIS, ang));
+  const mesh = new T.Mesh(UNIT, m);
+  mesh.scale.set(len / 2, th / 2, wid / 2);
+  mesh.quaternion.copy(q);
+  mesh.position.copy(p).addScaledVector(d, len / 2);
+  return mesh;
+}
+/* two-bone IK; pole picks the bend side */
+function ik(a, c, L1, L2, pole, out) {
+  const d = c.clone().sub(a);
+  const dist = Math.max(d.length(), 1e-4);
+  const dh = d.clone().multiplyScalar(1 / dist);
+  const dm = Math.min(dist, L1 + L2 - 1e-4);
+  const x = (L1 * L1 - L2 * L2 + dm * dm) / (2 * dm);
+  const h = Math.sqrt(Math.max(L1 * L1 - x * x, 0));
+  const n = pole.clone().addScaledVector(dh, -pole.dot(dh)).normalize();
+  return out.copy(a).addScaledVector(dh, x).addScaledVector(n, h);
+}
+/* variable elliptical tube along a curve lying in the XY plane; optional colour function cFn(t, up) */
+function loft(curve, segs, radial, rFn, cFn) {
+  const pos = [], idx = [], col = [];
+  for (let i = 0; i <= segs; i++) {
+    const t = i / segs;
+    const c = curve.getPointAt(t);
+    const tan = curve.getTangentAt(t).normalize();
+    const U = new T.Vector3().crossVectors(Z_AXIS, tan).normalize();
+    const r = rFn(t);
+    for (let j = 0; j <= radial; j++) {
+      const a = (j / radial) * Math.PI * 2;
+      const p = c.clone().addScaledVector(U, Math.sin(a) * r[0]).addScaledVector(Z_AXIS, Math.cos(a) * r[1]);
+      pos.push(p.x, p.y, p.z);
+      if (cFn) { const k = cFn(t, Math.sin(a)); col.push(k[0], k[1], k[2]); }
+    }
+  }
+  for (let i = 0; i < segs; i++) {
+    for (let j = 0; j < radial; j++) {
+      const a = i * (radial + 1) + j, b = a + radial + 1;
+      idx.push(a, b, a + 1, b, b + 1, a + 1);
+    }
+  }
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+  if (cFn) g.setAttribute('color', new T.Float32BufferAttribute(col, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+function shadedSphere(top, bottom) {
+  const g = new T.SphereGeometry(1, 36, 26);
+  const p = g.attributes.position, col = [];
+  const c1 = new T.Color(top), c2 = new T.Color(bottom);
+  for (let i = 0; i < p.count; i++) {
+    const k = clamp((p.getY(i) + 1) / 2, 0, 1);
+    const c = c2.clone().lerp(c1, Math.pow(k, 0.8));
+    col.push(c.r, c.g, c.b);
+  }
+  g.setAttribute('color', new T.Float32BufferAttribute(col, 3));
+  return g;
+}
+function canvasTex(w, h, draw) {
+  const cv = document.createElement('canvas');
+  cv.width = w; cv.height = h;
+  draw(cv.getContext('2d'), w, h);
+  const tex = new T.CanvasTexture(cv);
+  tex._cv = cv;
+  return tex;
+}
+
+/* ---------- renderer, scene, camera ---------- */
+const scene = new T.Scene();
+scene.fog = new T.FogExp2(0xffe9c8, 0.022);
+const camera = new T.PerspectiveCamera(38, 1, 0.1, 500);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = T.PCFSoftShadowMap;
+renderer.setClearColor(0xffe9c8);
+stage.appendChild(renderer.domElement);
+
+/* sky */
+const skyTex = canvasTex(4, 512, function (g, w, h) {
+  const gr = g.createLinearGradient(0, 0, 0, h);
+  gr.addColorStop(0.0, '#3f9fe8');
+  gr.addColorStop(0.30, '#86c9f2');
+  gr.addColorStop(0.45, '#cbe9f7');
+  gr.addColorStop(0.5, '#ffe9c8');
+  gr.addColorStop(1.0, '#ffe9c8');
+  g.fillStyle = gr; g.fillRect(0, 0, w, h);
+});
+scene.add(new T.Mesh(new T.SphereGeometry(300, 32, 20), new T.MeshBasicMaterial({ map: skyTex, side: T.BackSide, fog: false, depthWrite: false })));
+const sunTex = canvasTex(256, 256, function (g, w, h) {
+  const gr = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
+  gr.addColorStop(0, 'rgba(255,252,226,1)');
+  gr.addColorStop(0.18, 'rgba(255,246,196,0.95)');
+  gr.addColorStop(0.4, 'rgba(255,232,168,0.35)');
+  gr.addColorStop(1, 'rgba(255,225,160,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, w, h);
+});
+const sun = new T.Sprite(new T.SpriteMaterial({ map: sunTex, transparent: true, depthWrite: false, fog: false }));
+sun.position.set(-120, 52, -150); sun.scale.set(110, 110, 1);
+scene.add(sun);
+
+/* lights */
+const hemi = new T.HemisphereLight(0xe6f3ff, 0xb9d9a3, 0.85);
+scene.add(hemi);
+const dl = new T.DirectionalLight(0xfff0d2, 0.85);
+dl.position.set(3.5, 6, 5);
+dl.castShadow = true;
+dl.shadow.mapSize.width = 2048; dl.shadow.mapSize.height = 2048;
+dl.shadow.camera.left = -2.2; dl.shadow.camera.right = 2.2;
+dl.shadow.camera.top = 2.2; dl.shadow.camera.bottom = -2.2;
+dl.shadow.camera.near = 1; dl.shadow.camera.far = 20;
+dl.shadow.bias = -0.0005;
+scene.add(dl);
+
+/* ---------- world ---------- */
+const grass = new T.Mesh(new T.CircleGeometry(120, 64), mat(0x8ccf7c, { roughness: 1 }));
+grass.rotation.x = -Math.PI / 2; grass.receiveShadow = true; scene.add(grass);
+const road = new T.Mesh(new T.PlaneGeometry(240, 2.8), mat(0x5b6371, { roughness: 0.95 }));
+road.rotation.x = -Math.PI / 2; road.position.set(0, 0.003, -0.5); road.receiveShadow = true; scene.add(road);
+[0.95, -1.95].forEach(function (z) {
+  const c = new T.Mesh(new T.BoxGeometry(240, 0.05, 0.14), mat(0xe3dccb, { roughness: 1 }));
+  c.position.set(0, 0.025, z); c.receiveShadow = true; scene.add(c);
+});
+
+const PERIOD = 40;
+const scroller = [];
+let seed = 13;
+function rnd() { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }
+function addScroll(obj, x0, z) { obj.position.set(x0, 0, z); scene.add(obj); scroller.push({ obj: obj, x0: x0 }); }
+
+const matTrunk = mat(0x7a5638), matPine = mat(0x3f9a5a), matPine2 = mat(0x56b06b), matLeaf = mat(0x62b86a), matLeaf2 = mat(0x4ea85e);
+function makeTree(h, kind) {
+  const g = new T.Group();
+  const trunk = new T.Mesh(new T.CylinderGeometry(0.07, 0.1, 0.9, 8), matTrunk);
+  trunk.position.y = 0.45; g.add(trunk);
+  if (kind === 0) {
+    for (let i = 0; i < 3; i++) {
+      const c = new T.Mesh(new T.ConeGeometry(0.85 - i * 0.22, 1.1, 10), i % 2 ? matPine2 : matPine);
+      c.position.y = 1.2 + i * 0.7; g.add(c);
+    }
+  } else {
+    g.add(ellipsoid(matLeaf, 0.95, 0.85, 0.95, 0, 1.55, 0));
+    g.add(ellipsoid(matLeaf2, 0.6, 0.55, 0.6, 0.5, 1.95, 0.2));
+  }
+  g.scale.set(h, h, h);
+  return g;
+}
+function makeBush() {
+  const g = new T.Group();
+  g.add(ellipsoid(matLeaf2, 0.5, 0.36, 0.45, 0, 0.3, 0));
+  g.add(ellipsoid(matLeaf, 0.34, 0.3, 0.34, 0.4, 0.25, 0.1));
+  g.add(ellipsoid(matLeaf, 0.3, 0.26, 0.3, -0.36, 0.22, -0.08));
+  return g;
+}
+const matPost = mat(0x3d4552, { roughness: 0.5, metalness: 0.4 });
+const matLamp = new T.MeshBasicMaterial({ color: 0xfff2b0 });
+const lampGlows = [];
+function makeLamp() {
+  const g = new T.Group();
+  const p = new T.Mesh(new T.CylinderGeometry(0.03, 0.04, 1.8, 8), matPost); p.position.y = 0.9; g.add(p);
+  const a = limb(V(0, 1.78, 0), V(-0.28, 1.86, 0), 0.025, 0.025, matPost, 6); g.add(a);
+  g.add(ball(matLamp, 0.07, V(-0.3, 1.82, 0)));
+  const gl = new T.Sprite(new T.SpriteMaterial({ map: sunTex, color: 0xffd98a, transparent: true, depthWrite: false, fog: false }));
+  gl.position.set(-0.3, 1.82, 0); gl.scale.set(1.1, 1.1, 1); gl.visible = false; g.add(gl); lampGlows.push(gl);
+  return g;
+}
+for (let i = 0; i < 20; i++) {
+  const left = i % 2 === 0;
+  const x0 = -PERIOD / 2 + (i + rnd() * 0.7) * (PERIOD / 20);
+  const z = left ? -4.2 - rnd() * 6 : 3.2 + rnd() * 6;
+  addScroll(makeTree(0.8 + rnd() * 0.7, i % 3 === 0 ? 1 : 0), x0, z);
+}
+for (let i = 0; i < 16; i++) {
+  const x0 = -PERIOD / 2 + (i + rnd() * 0.8) * (PERIOD / 16);
+  const z = i % 2 ? 1.5 + rnd() * 1.2 : -2.7 - rnd() * 1.2;
+  const b = makeBush(); const s = 0.8 + rnd() * 0.7; b.scale.set(s, s, s);
+  addScroll(b, x0, z);
+}
+for (let i = 0; i < 6; i++) addScroll(makeLamp(), -PERIOD / 2 + i * (PERIOD / 6), 1.15);
+/* dashed centre line */
+const matDash = mat(0xf6efd4, { roughness: 1 });
+const DASH_N = 22, DASH_SP = 1.8;
+const dashes = [];
+for (let i = 0; i < DASH_N; i++) {
+  const d = new T.Mesh(new T.BoxGeometry(0.9, 0.004, 0.07), matDash);
+  d.position.set(0, 0.006, -0.5); d.receiveShadow = true; scene.add(d); dashes.push(d);
+}
+/* static far scenery */
+const hillMats = [mat(0x9cc7b0, { roughness: 1 }), mat(0xa9cdbf, { roughness: 1 }), mat(0x94bfa6, { roughness: 1 })];
+for (let i = 0; i < 18; i++) {
+  const a = (i / 18) * Math.PI * 2 + 0.2;
+  const r = 70 + (i % 3) * 8;
+  const h = new T.Mesh(UNIT, hillMats[i % 3]);
+  h.scale.set(14 + (i % 4) * 3, 4 + (i % 5) * 1.2, 14 + (i % 3) * 3);
+  h.position.set(Math.sin(a) * r, -0.8, Math.cos(a) * r);
+  scene.add(h);
+}
+(function lighthouse() {
+  const g = new T.Group();
+  const body = new T.Mesh(new T.CylinderGeometry(0.9, 1.5, 9, 16), mat(0xfafafa));
+  body.position.y = 4.5; g.add(body);
+  const band = new T.Mesh(new T.CylinderGeometry(1.08, 1.25, 2.2, 16), mat(0xe5605f));
+  band.position.y = 4.2; g.add(band);
+  const gal = new T.Mesh(new T.CylinderGeometry(1.2, 1.2, 0.3, 16), mat(0x58627a));
+  gal.position.y = 9.1; g.add(gal);
+  const lamp = new T.Mesh(new T.CylinderGeometry(0.6, 0.6, 1, 12), new T.MeshBasicMaterial({ color: 0xfff2b0 }));
+  lamp.position.y = 9.8; g.add(lamp);
+  const roof = new T.Mesh(new T.ConeGeometry(0.9, 1.1, 16), mat(0xe5605f));
+  roof.position.y = 10.8; g.add(roof);
+  g.position.set(-24, 0, -34);
+  scene.add(g);
+})();
+/* clouds */
+const clouds = [];
+const matCloud = new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.92, fog: false });
+for (let i = 0; i < 9; i++) {
+  const g = new T.Group();
+  for (let k = 0; k < 4; k++) g.add(ellipsoid(matCloud, 5 + rnd() * 3, 2 + rnd() * 1.2, 3 + rnd() * 2, (k - 1.5) * 4.2, rnd() * 1.2, rnd() * 2));
+  const a = rnd() * Math.PI * 2, r = 70 + rnd() * 60;
+  g.position.set(Math.sin(a) * r, 26 + rnd() * 18, Math.cos(a) * r);
+  g.userData.base = g.position.x;
+  scene.add(g); clouds.push(g);
+}
+
+/* ---------- the bicycle ---------- */
+const bike = new T.Group();
+scene.add(bike);
+const wheelR = 0.219, tireR = 0.015, axleY = 0.234;
+const R = V(-0.343, axleY, 0), F = V(0.564, axleY, 0), BB = V(0, 0.172, 0);
+const matFrame = mat(0x12a3b0, { roughness: 0.32, metalness: 0.3 });
+const matFrameDark = mat(0x0c6e78, { roughness: 0.4, metalness: 0.3 });
+const matSteel = mat(0xc9d1da, { roughness: 0.3, metalness: 0.8 });
+const matDark = mat(0x262b35, { roughness: 0.55, metalness: 0.2 });
+const matTire = mat(0x20242c, { roughness: 0.92 });
+const matRubber = mat(0x15181e, { roughness: 0.9 });
+
+function tube(a, b, r, m) {
+  const g = new T.Group();
+  g.add(limb(a, b, r, r, m || matFrame, 14));
+  g.add(ball(m || matFrame, r, a));
+  g.add(ball(m || matFrame, r, b));
+  return g;
+}
+function makeWheel(cx) {
+  const w = new T.Group();
+  w.position.set(cx, axleY, 0);
+  w.add(new T.Mesh(new T.TorusGeometry(wheelR - tireR, tireR, 14, 64), matTire));
+  w.add(new T.Mesh(new T.TorusGeometry(wheelR - tireR - 0.022, 0.0045, 8, 64), matSteel));
+  const hub = new T.Mesh(new T.CylinderGeometry(0.014, 0.014, 0.1, 14), matSteel);
+  hub.rotation.x = Math.PI / 2; w.add(hub);
+  for (const zz of [-0.034, 0.034]) {
+    const fl = new T.Mesh(new T.CylinderGeometry(0.026, 0.026, 0.006, 16), matSteel);
+    fl.rotation.x = Math.PI / 2; fl.position.z = zz; w.add(fl);
+  }
+  const N = 20;
+  for (let i = 0; i < N; i++) {
+    const a = (i / N) * Math.PI * 2;
+    const side = i % 2 ? 1 : -1;
+    const a2 = a + side * 0.42;
+    const inner = V(Math.cos(a) * 0.026, Math.sin(a) * 0.026, side * 0.034);
+    const outer = V(Math.cos(a2) * (wheelR - tireR - 0.026), Math.sin(a2) * (wheelR - tireR - 0.026), 0);
+    w.add(limb(inner, outer, 0.0022, 0.0022, matSteel, 4));
+  }
+  bike.add(w);
+  return w;
+}
+const wheelRear = makeWheel(R.x), wheelFront = makeWheel(F.x);
+
+/* rear cog rides on the rear wheel */
+const cog = new T.Mesh(new T.TorusGeometry(0.034, 0.006, 8, 24), matDark);
+cog.position.z = 0.04; wheelRear.add(cog);
+
+/* frame */
+const S = V(-0.093, 0.526, 0), PT = V(-0.105, 0.585, 0), HT = V(0.391, 0.557, 0), HB = V(0.424, 0.455, 0);
+bike.add(tube(BB, S, 0.014));                       // seat tube
+bike.add(tube(S, PT, 0.011, matSteel));             // seat post
+bike.add(tube(V(S.x, S.y - 0.008, 0), V(HT.x, HT.y - 0.008, 0), 0.0125)); // top tube
+bike.add(tube(BB, HB, 0.0165));                     // down tube
+bike.add(tube(HT, HB, 0.02, matFrameDark));         // head tube
+for (const s of [-1, 1]) {
+  bike.add(tube(BB, V(R.x, R.y, 0.046 * s), 0.0095)); // chain stays
+  bike.add(tube(V(S.x, S.y - 0.012, 0), V(R.x, R.y, 0.046 * s), 0.0085)); // seat stays
+  bike.add(tube(V(HB.x, HB.y, 0.0), V(F.x, F.y, 0.046 * s), 0.0105, matSteel)); // fork blades
+  bike.add(ball(matSteel, 0.011, V(F.x, F.y, 0.05 * s)));
+  bike.add(ball(matSteel, 0.011, V(R.x, R.y, 0.05 * s)));
+}
+/* stem, handlebar, grips, bell */
+const ST = V(0.375, 0.64, 0);
+bike.add(tube(HT, ST, 0.011, matDark));
+const barPts = [V(0.295, 0.664, -0.24), V(0.33, 0.653, -0.19), V(0.375, 0.642, -0.08), V(0.375, 0.642, 0.08), V(0.33, 0.653, 0.19), V(0.295, 0.664, 0.24)];
+bike.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(barPts), 40, 0.0085, 8, false), matSteel));
+const GRIP = [V(0.305, 0.66, -0.215), V(0.305, 0.66, 0.215)];
+for (const gp of GRIP) {
+  const gr = new T.Mesh(new T.CylinderGeometry(0.0145, 0.0145, 0.075, 12), matRubber);
+  gr.rotation.x = Math.PI / 2; gr.position.copy(gp); bike.add(gr);
+}
+const bell = new T.Group();
+bell.add(ellipsoid(mat(0xffd166, { roughness: 0.3, metalness: 0.5 }), 0.022, 0.016, 0.022, 0, 0, 0));
+bell.add(ellipsoid(matDark, 0.008, 0.008, 0.008, 0, 0.014, 0));
+bell.position.set(0.372, 0.665, 0.1); bike.add(bell);
+/* saddle */
+const matSaddle = mat(0x6b3f2e, { roughness: 0.7 });
+bike.add(ellipsoid(matSaddle, 0.09, 0.03, 0.08, -0.16, 0.612, 0));
+bike.add(ellipsoid(matSaddle, 0.095, 0.024, 0.038, -0.075, 0.608, 0));
+/* front basket with a fish */
+const BASKET = V(0.5, 0.665, 0);
+(function () {
+  const g = new T.Group();
+  g.position.copy(BASKET);
+  const wall = mat(0xb9803f, { roughness: 0.9, side: T.DoubleSide });
+  g.add(new T.Mesh(new T.CylinderGeometry(0.095, 0.075, 0.1, 22, 1, true), wall));
+  g.add(new T.Mesh(new T.CylinderGeometry(0.098, 0.078, 0.1, 14, 3, true), new T.MeshBasicMaterial({ color: 0x7e5220, wireframe: true })));
+  const floor = new T.Mesh(new T.CircleGeometry(0.075, 20), wall);
+  floor.rotation.x = -Math.PI / 2; floor.position.y = -0.05; g.add(floor);
+  const rim = new T.Mesh(new T.TorusGeometry(0.095, 0.007, 8, 28), mat(0x8a5a25));
+  rim.rotation.x = Math.PI / 2; rim.position.y = 0.05; g.add(rim);
+  bike.add(g);
+  for (const zz of [-0.032, 0.032]) bike.add(tube(V(0.438, 0.49, zz), V(0.5, 0.612, zz * 1.3), 0.0055, matDark));
+  const fish = new T.Group();
+  fish.add(ellipsoid(mat(0xf4a259, { roughness: 0.35, metalness: 0.2 }), 0.09, 0.03, 0.02, 0, 0, 0));
+  fish.add(ellipsoid(mat(0xfbe0b8, { roughness: 0.4 }), 0.07, 0.016, 0.018, 0.0, -0.012, 0));
+  const tail = new T.Mesh(new T.ConeGeometry(0.034, 0.055, 4), mat(0xe8873a, { side: T.DoubleSide }));
+  tail.rotation.z = -Math.PI / 2; tail.scale.set(1, 1, 0.3); tail.position.x = 0.115; fish.add(tail);
+  for (const s of [-1, 1]) fish.add(ellipsoid(matRubber, 0.006, 0.006, 0.006, -0.06, 0.008, 0.017 * s));
+  fish.position.set(BASKET.x - 0.01, BASKET.y + 0.035, 0); fish.rotation.z = 0.95;
+  bike.add(fish);
+})();
+
+/* drivetrain: crank set spins, pedals stay level */
+const CRANK = 0.128;
+const crankSet = new T.Group();
+crankSet.position.copy(BB);
+bike.add(crankSet);
+const ring = new T.Mesh(new T.TorusGeometry(0.07, 0.008, 8, 40), matSteel);
+ring.position.z = 0.045; crankSet.add(ring);
+for (let i = 0; i < 5; i++) {
+  const a = (i / 5) * Math.PI * 2 + 0.3;
+  crankSet.add(limb(V(0, 0, 0.045), V(Math.cos(a) * 0.066, Math.sin(a) * 0.066, 0.045), 0.005, 0.005, matDark, 6));
+}
+crankSet.add(limb(V(0, 0, 0.06), V(CRANK, 0, 0.06), 0.011, 0.009, matDark, 8));
+crankSet.add(limb(V(0, 0, -0.06), V(-CRANK, 0, -0.06), 0.011, 0.009, matDark, 8));
+crankSet.add(ball(matSteel, 0.018, V(0, 0, 0.06)));
+const axle = new T.Mesh(new T.CylinderGeometry(0.012, 0.012, 0.15, 10), matSteel); axle.rotation.x = Math.PI / 2; crankSet.add(axle);
+const matPedal = mat(0x1d2128, { roughness: 0.5, metalness: 0.4 });
+const pedalNear = new T.Mesh(new T.BoxGeometry(0.095, 0.014, 0.06), matPedal);
+const pedalFar = new T.Mesh(new T.BoxGeometry(0.095, 0.014, 0.06), matPedal);
+bike.add(pedalNear); bike.add(pedalFar);
+/* chain */
+const chainTop = limb(V(BB.x, BB.y + 0.07, 0.045), V(R.x, R.y + 0.034, 0.045), 0.0035, 0.0035, matDark, 5);
+const chainBot = limb(V(BB.x, BB.y - 0.07, 0.045), V(R.x, R.y - 0.034, 0.045), 0.0035, 0.0035, matDark, 5);
+bike.add(chainTop); bike.add(chainBot);
+/* fenders, reflector, brake levers, headlamp */
+function fender(cx) {
+  const arc = 2.3;
+  const f = new T.Mesh(new T.TorusGeometry(wheelR + 0.014, 0.005, 6, 32, arc), matFrame);
+  f.scale.set(1, 1, 7); f.rotation.z = Math.PI / 2 - arc / 2; f.position.set(cx, axleY, 0);
+  bike.add(f);
+}
+fender(R.x); fender(F.x);
+bike.add(ellipsoid(new T.MeshStandardMaterial({ color: 0xff3b3b, emissive: 0xff2020, emissiveIntensity: 0.5, roughness: 0.3 }), 0.012, 0.02, 0.022, R.x - 0.213, axleY + 0.098, 0));
+for (const zz of [-0.19, 0.19]) bike.add(tube(V(0.31, 0.676, zz), V(0.252, 0.64, zz), 0.0045, matDark));
+const headMat = new T.MeshStandardMaterial({ color: 0xfff4c4, emissive: 0xfff0a0, emissiveIntensity: 0.15, roughness: 0.2 });
+const lampG = new T.Group(); lampG.position.set(0.462, 0.505, 0);
+const lampBody = new T.Mesh(new T.CylinderGeometry(0.03, 0.026, 0.05, 16), matDark); lampBody.rotation.z = -Math.PI / 2; lampG.add(lampBody);
+lampG.add(ellipsoid(headMat, 0.012, 0.026, 0.026, 0.026, 0, 0));
+bike.add(lampG);
+const spot = new T.SpotLight(0xfff0c0, 0, 10, 0.5, 0.6, 1);
+spot.position.set(0.5, 0.505, 0); spot.target.position.set(5, 0.05, 0);
+bike.add(spot); bike.add(spot.target);
+
+/* ---------- the pelican ---------- */
+const rider = new T.Group();
+scene.add(rider);
+const white = mat(0xffffff, { roughness: 0.68, vertexColors: true });
+const featherW = mat(0xf4f8fc, { roughness: 0.7 });
+const featherTail = mat(0xe3eaf3, { roughness: 0.75, side: T.DoubleSide });
+const featherDark = mat(0x414a5a, { roughness: 0.55, metalness: 0.1, side: T.DoubleSide });
+const matBill = mat(0xf39a2b, { roughness: 0.42 });
+const matPouch = mat(0xffcb8e, { roughness: 0.5 });
+const matLeg = mat(0xf08a24, { roughness: 0.55 });
+const matLegDark = mat(0xd9731a, { roughness: 0.55 });
+const matHelmet = mat(0xffd43b, { roughness: 0.22, metalness: 0.1 });
+const matScarf = mat(0xe24a5b, { roughness: 0.8, side: T.DoubleSide });
+const matEyeW = mat(0xfffdf2, { roughness: 0.25 });
+const matEyeSkin = mat(0xffc43d, { roughness: 0.6 });
+const matBlack = mat(0x101319, { roughness: 0.2 });
+
+/* torso */
+function bodyBlob(sx, sy, sz, x, y, z, rz) {
+  const m = new T.Mesh(shadedSphere(0xffffff, 0xcfdbe8), white);
+  m.scale.set(sx, sy, sz); m.position.set(x, y, z); m.rotation.z = rz || 0;
+  rider.add(m); return m;
+}
+bodyBlob(0.40, 0.25, 0.18, -0.08, 0.90, 0, 0.10);
+bodyBlob(0.21, 0.21, 0.165, 0.16, 0.95, 0, 0);
+bodyBlob(0.19, 0.15, 0.14, -0.34, 0.93, 0, 0.1);
+(function bodyPlates() {
+  const cx = -0.08, cy = 0.90, rz = 0.10, A = 0.40, B = 0.25, C = 0.18;
+  const cr = Math.cos(rz), sr = Math.sin(rz);
+  for (let si = 0; si < 9; si++) {
+    const sx = -0.78 + si * 0.2, k = Math.sqrt(1 - sx * sx);
+    for (let pj = 0; pj < 9; pj++) {
+      const psi = -2.3 + pj * (4.6 / 8);
+      const lx = A * sx, ly = B * k * Math.cos(psi), lz = C * k * Math.sin(psi);
+      const nl = V(lx / (A * A), ly / (B * B), lz / (C * C)).normalize();
+      const p = V(cx + lx * cr - ly * sr, cy + lx * sr + ly * cr, lz);
+      const nw = V(nl.x * cr - nl.y * sr, nl.x * sr + nl.y * cr, nl.z);
+      const back = V(-1, 0, 0); back.addScaledVector(nw, -back.dot(nw));
+      if (back.length() < 0.05) continue;
+      back.normalize();
+      const dir = back.clone().addScaledVector(nw, 0.3).normalize();
+      rider.add(plate(p.clone().addScaledVector(nw, -0.012), dir, nw, 0.17, 0.12, 0.012, featherW));
+    }
+  }
+})();
+/* tail feathers */
+[-0.5, -0.25, 0, 0.25, 0.5].forEach(function (a, i) {
+  const len = i === 2 ? 0.36 : (i % 2 ? 0.31 : 0.27);
+  rider.add(blade(V(-0.40, 0.935, 0), V(-Math.cos(a), -0.13, Math.sin(a)), len, 0.078, 0.013, featherTail));
+});
+
+/* neck */
+const neckCurve = new T.CatmullRomCurve3([V(0.14, 1.0, 0), V(0.13, 1.14, 0), V(0.07, 1.28, 0), V(0.12, 1.42, 0), V(0.24, 1.53, 0), V(0.33, 1.6, 0)]);
+const neckGeo = loft(neckCurve, 40, 20, function (t) { const r = 0.1 - 0.05 * Math.sin(Math.min(t * 1.6, 1) * Math.PI / 2) + 0.012 * t; return [r, r]; });
+const neck = new T.Mesh(neckGeo, mat(0xfbfdff, { roughness: 0.68 }));
+rider.add(neck);
+for (let i = 1; i <= 9; i++) {
+  const t = i / 10, c = neckCurve.getPointAt(t), tan = neckCurve.getTangentAt(t).normalize();
+  const U = new T.Vector3().crossVectors(Z_AXIS, tan).normalize();
+  const r = 0.1 - 0.05 * Math.sin(Math.min(t * 1.6, 1) * Math.PI / 2) + 0.012 * t;
+  for (let j = 0; j < 5; j++) {
+    const a = (j / 5) * Math.PI * 2 + i * 0.6;
+    const nrm = U.clone().multiplyScalar(Math.sin(a)).addScaledVector(Z_AXIS, Math.cos(a));
+    const dir = tan.clone().multiplyScalar(-1).addScaledVector(nrm, 0.25).normalize();
+    rider.add(plate(c.clone().addScaledVector(nrm, r - 0.006), dir, nrm, 0.085, 0.06, 0.009, featherW));
+  }
+}
+/* head */
+const HEAD = V(0.35, 1.665, 0);
+rider.add(ellipsoid(mat(0xffffff, { roughness: 0.62 }), 0.118, 0.1, 0.096, HEAD.x, HEAD.y, 0));
+/* crest tufts */
+[[0, 0.02], [-0.04, 0], [0.04, 0]].forEach(function (c, i) {
+  const dir = V(-0.95, 0.12 + c[1] * 2, c[0] * 3.5);
+  const cone = new T.Mesh(new T.ConeGeometry(0.02, 0.13, 8), mat(0xfff1c0, { roughness: 0.8 }));
+  cone.quaternion.setFromUnitVectors(Y_AXIS, dir.clone().normalize());
+  cone.position.set(0.255, 1.66 + c[1], c[0]).addScaledVector(dir.clone().normalize(), 0.06);
+  rider.add(cone);
+});
+/* bill: ridged upper mandible, nail hook, thin lower mandible and a baggy throat pouch */
+const hexRGB = function (h) { const c = new T.Color(h); return [c.r, c.g, c.b]; };
+const mixC = function (x, y, k) { return [x[0] + (y[0] - x[0]) * k, x[1] + (y[1] - x[1]) * k, x[2] + (y[2] - x[2]) * k]; };
+const cBase = hexRGB(0xf9cf78), cTip = hexRGB(0xe9831f), cRidge = hexRGB(0xffdc8a), cMouth = hexRGB(0xd9731a), cPouchTop = hexRGB(0xffdcae), cPouchLow = hexRGB(0xf2a35c);
+const matBillV = mat(0xffffff, { roughness: 0.4, vertexColors: true });
+const upperCurve = new T.CatmullRomCurve3([V(0.40, 1.678, 0), V(0.55, 1.682, 0), V(0.72, 1.662, 0), V(0.86, 1.62, 0), V(0.945, 1.572, 0)]);
+rider.add(new T.Mesh(loft(upperCurve, 36, 24,
+  function (t) { return [0.010 + 0.022 * Math.pow(1 - t, 1.1), 0.012 + 0.052 * Math.pow(1 - t, 0.75)]; },
+  function (t, up) { const c = mixC(cBase, cTip, Math.pow(t, 0.8)); const k = up < -0.2 ? 0.88 : 1; return [c[0] * k, c[1] * k, c[2] * k]; }), matBillV));
+const ridgeCurve = new T.CatmullRomCurve3([V(0.42, 1.702, 0), V(0.55, 1.704, 0), V(0.72, 1.679, 0), V(0.86, 1.632, 0), V(0.94, 1.581, 0)]);
+rider.add(new T.Mesh(loft(ridgeCurve, 30, 10,
+  function (t) { return [0.004 + 0.005 * (1 - t), 0.006 + 0.01 * (1 - t)]; },
+  function () { return cRidge; }), matBillV));
+const nail = ellipsoid(mat(0xc2610f, { roughness: 0.35 }), 0.026, 0.012, 0.012, 0.953, 1.552, 0);
+nail.rotation.z = -1.0; rider.add(nail);
+[-1, 1].forEach(function (z) { rider.add(ellipsoid(mat(0x8a4a10, { roughness: 0.6 }), 0.013, 0.003, 0.0045, 0.5, 1.695, 0.03 * z)); });   // nostrils
+rider.add(ellipsoid(mat(0xe08a2a, { roughness: 0.5 }), 0.034, 0.014, 0.026, 0.49, 1.714, 0));   // base knob
+const lowerCurve = new T.CatmullRomCurve3([V(0.42, 1.636, 0), V(0.56, 1.64, 0), V(0.72, 1.628, 0), V(0.86, 1.588, 0), V(0.94, 1.562, 0)]);
+rider.add(new T.Mesh(loft(lowerCurve, 30, 12,
+  function (t) { return [0.008, 0.02 - 0.012 * t]; },
+  function () { return cMouth; }), matBillV));
+const pouchCurve = new T.CatmullRomCurve3([V(0.40, 1.62, 0), V(0.50, 1.56, 0), V(0.66, 1.525, 0), V(0.80, 1.535, 0), V(0.90, 1.558, 0), V(0.94, 1.566, 0)]);
+rider.add(new T.Mesh(loft(pouchCurve, 36, 24,
+  function (t) { const s = Math.pow(Math.sin(Math.PI * t), 0.85); return [0.008 + 0.056 * s, 0.012 + 0.052 * s]; },
+  function (t, up) { return mixC(cPouchLow, cPouchTop, clamp((up + 1) / 2 + 0.1, 0, 1)); }), matBillV));
+const eyeGroups = [];
+/* eyes */
+[-1, 1].forEach(function (s) {
+  const e = new T.Group();
+  e.position.set(0.395, 1.688, 0.082 * s);
+  e.add(ellipsoid(matEyeSkin, 0.034, 0.03, 0.012, 0, 0, 0.004 * s));
+  e.add(ellipsoid(matEyeW, 0.024, 0.024, 0.02, 0.002, 0, 0.012 * s));
+  e.add(ellipsoid(matBlack, 0.0145, 0.0145, 0.012, 0.006, -0.001, 0.025 * s));
+  e.add(ellipsoid(mat(0xffffff, { roughness: 0.1 }), 0.005, 0.005, 0.004, 0.011, 0.008, 0.034 * s));
+  rider.add(e); eyeGroups.push(e);
+});
+/* blush */
+[-1, 1].forEach(function (s) { rider.add(ellipsoid(mat(0xffb3a0, { roughness: 0.9 }), 0.024, 0.014, 0.006, 0.37, 1.628, 0.088 * s)); });
+
+/* helmet */
+const helmet = new T.Group();
+helmet.position.set(0.335, 1.695, 0);
+const dome = new T.Mesh(new T.SphereGeometry(1, 40, 20, 0, Math.PI * 2, 0, Math.PI / 2), matHelmet);
+dome.scale.set(0.14, 0.11, 0.11); helmet.add(dome);
+[0, 0.7, -0.7].forEach(function (ang) {
+  const arc = new T.Mesh(new T.TorusGeometry(1, 0.07, 8, 36, Math.PI), mat(0xfff6c8, { roughness: 0.3 }));
+  arc.scale.set(0.1415, 0.1115, 0.1115); arc.rotation.x = ang;
+  helmet.add(arc);
+});
+const visor = ellipsoid(matHelmet, 0.07, 0.008, 0.1, 0.085, 0.004, 0); visor.rotation.z = -0.12; helmet.add(visor);
+rider.add(helmet);
+
+/* scarf */
+const scarfPos = neckCurve.getPointAt(0.5), scarfTan = neckCurve.getTangentAt(0.5).normalize();
+const scarfRing = new T.Mesh(new T.TorusGeometry(0.07, 0.03, 12, 32), matScarf);
+scarfRing.position.copy(scarfPos); scarfRing.quaternion.setFromUnitVectors(Z_AXIS, scarfTan);
+rider.add(scarfRing);
+function makeRibbon(len, wid, anchor, phase, zoff) {
+  const N = 26;
+  const pos = new Float32Array((N + 1) * 2 * 3);
+  const idx = [];
+  for (let i = 0; i < N; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+  const geo = new T.BufferGeometry();
+  geo.setAttribute('position', new T.BufferAttribute(pos, 3));
+  geo.setIndex(idx);
+  const mesh = new T.Mesh(geo, matScarf);
+  mesh.frustumCulled = false;
+  function update(t) {
+    for (let i = 0; i <= N; i++) {
+      const u = i / N;
+      const x = anchor.x - u * len;
+      const z = anchor.z + zoff + Math.sin(u * 9 - t * 7 + phase) * 0.04 * u;
+      const y = anchor.y + 0.07 * u * u + Math.sin(u * 5 - t * 4 + phase) * 0.012 * u;
+      const w = (wid * (1 - 0.35 * u)) / 2;
+      pos.set([x, y + w, z], i * 6);
+      pos.set([x, y - w, z], i * 6 + 3);
+    }
+    geo.attributes.position.needsUpdate = true;
+    geo.computeVertexNormals();
+  }
+  update(0);
+  rider.add(mesh);
+  return update;
+}
+const ribbonAnchor = V(scarfPos.x - 0.07, scarfPos.y + 0.01, 0);
+const ribbons = [makeRibbon(0.55, 0.085, ribbonAnchor, 0, 0.012), makeRibbon(0.42, 0.075, V(ribbonAnchor.x, ribbonAnchor.y - 0.05, 0), 1.7, -0.014)];
+
+/* wings: two-bone arms that hold the bars */
+function makeWing(side) {
+  const shoulder = V(0.08, 1.0, 0.155 * side);
+  const wrist = V(GRIP[0].x, GRIP[0].y + 0.028, 0.215 * side);
+  const elbow = ik(shoulder, wrist, 0.26, 0.26, V(-0.4, -0.2, side), V(0, 0, 0));
+  const g = new T.Group();
+  g.add(limb(shoulder, elbow, 0.052, 0.046, featherW, 16));
+  g.add(limb(elbow, wrist, 0.046, 0.034, featherW, 16));
+  g.add(ball(featherW, 0.056, shoulder));
+  g.add(ball(featherW, 0.047, elbow));
+  g.add(ball(featherW, 0.036, wrist));
+  /* covert feathers on top of the arm */
+  for (let i = 0; i < 7; i++) {
+    const t = (i + 0.5) / 7;
+    const p = t < 0.5 ? shoulder.clone().lerp(elbow, t * 2) : elbow.clone().lerp(wrist, (t - 0.5) * 2);
+    g.add(ellipsoid(featherW, 0.05, 0.028, 0.038, p.x - 0.01, p.y + 0.03, p.z + 0.0));
+  }
+  /* trailing flight feathers */
+  for (let i = 0; i < 9; i++) {
+    const t = i / 8;
+    const p = t < 0.5 ? shoulder.clone().lerp(elbow, t * 2) : elbow.clone().lerp(wrist, (t - 0.5) * 2);
+    const len = 0.2 - 0.07 * t;
+    g.add(blade(p.clone().add(V(0, -0.02, 0)), V(-0.85, -0.42 - 0.1 * t, 0.12 * side), len, 0.055, 0.01, featherDark));
+  }
+  /* primaries wrapping the grip */
+  [-0.15, -0.55, -0.95, -1.35].forEach(function (a, i) {
+    g.add(blade(wrist.clone(), V(Math.cos(a), Math.sin(a), 0.05 * side), 0.1 - i * 0.012, 0.034, 0.009, featherDark, Math.PI / 2));
+  });
+  rider.add(g);
+}
+makeWing(1); makeWing(-1);
+
+/* legs: hips on the saddle, feet on the pedals, solved every frame */
+const HIP = [V(-0.10, 0.69, 0.088), V(-0.10, 0.69, -0.088)];
+function makeLeg(zs) {
+  const L1 = 0.36, L2 = 0.36;
+  const thigh = new T.Mesh(new T.CylinderGeometry(0.03, 0.024, L1, 12), matLeg);
+  const shin = new T.Mesh(new T.CylinderGeometry(0.024, 0.02, L2, 12), matLeg);
+  const knee = new T.Mesh(UNIT, matLegDark); knee.scale.set(0.03, 0.03, 0.03);
+  const ankle = new T.Mesh(UNIT, matLegDark); ankle.scale.set(0.024, 0.024, 0.024);
+  const foot = new T.Group();
+  foot.add(ellipsoid(matLeg, 0.07, 0.007, 0.05, 0.05, 0, 0));
+  [-0.4, 0, 0.4].forEach(function (ya, i) {
+    const toe = ellipsoid(matLeg, 0.062, 0.009, 0.014, 0.095, 0.0, (i - 1) * 0.034);
+    toe.rotation.y = ya * -1; foot.add(toe);
+  });
+  foot.add(ellipsoid(matLegDark, 0.02, 0.012, 0.02, -0.005, 0.01, 0));
+  const thighFluff = ellipsoid(featherW, 0.085, 0.105, 0.078, -0.10, 0.70, zs * 0.092);
+  rider.add(thigh, shin, knee, ankle, foot, thighFluff);
+  return { thigh: thigh, shin: shin, knee: knee, ankle: ankle, foot: foot, L1: L1, L2: L2, kneeV: V(0, 0, 0) };
+}
+const legNear = makeLeg(1), legFar = makeLeg(-1);
+const POLE = V(1, 0.15, 0);
+function poseLeg(leg, hip, pedal) {
+  const ank = V(pedal.x - 0.012, pedal.y + 0.036, pedal.z);
+  ik(hip, ank, leg.L1, leg.L2, POLE, leg.kneeV);
+  placeLimb(leg.thigh, hip, leg.kneeV);
+  placeLimb(leg.shin, leg.kneeV, ank);
+  leg.knee.position.copy(leg.kneeV);
+  leg.ankle.position.copy(ank);
+  leg.foot.position.set(pedal.x - 0.02, pedal.y + 0.014, pedal.z);
+}
+
+/* shadows for everything ridden */
+[bike, rider].forEach(function (grp) { grp.traverse(function (o) { if (o.isMesh) o.castShadow = true; }); });
+
+/* ---------- animation state ---------- */
+let phi = -0.9, wheelAng = 0, dist = 0, time = 0;
+let riding = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+let speed = 1;
+const BASE_V = 1.7, CADENCE = 5.4;
+const _pN = V(0, 0, 0), _pF = V(0, 0, 0);
+function poseRide() {
+  crankSet.rotation.z = phi;
+  const c = Math.cos(phi), s = Math.sin(phi);
+  _pN.set(BB.x + CRANK * c, BB.y + CRANK * s, 0.12);
+  _pF.set(BB.x - CRANK * c, BB.y - CRANK * s, -0.12);
+  pedalNear.position.copy(_pN); pedalFar.position.copy(_pF);
+  poseLeg(legNear, HIP[0], _pN);
+  poseLeg(legFar, HIP[1], _pF);
+  wheelRear.rotation.z = -wheelAng; wheelFront.rotation.z = -wheelAng;
+}
+function wrap(v) { return ((((v + PERIOD / 2) % PERIOD) + PERIOD) % PERIOD) - PERIOD / 2; }
+function poseWorld() {
+  for (let i = 0; i < scroller.length; i++) {
+    const it = scroller[i];
+    const x = wrap(it.x0 - dist);
+    const k = clamp((18.5 - Math.abs(x)) / 3, 0, 1);
+    it.obj.position.x = x;
+    it.obj.visible = k > 0.02;
+    const base = it.obj.userData.s || (it.obj.userData.s = it.obj.scale.x);
+    const sc = base * Math.max(k, 0.001);
+    it.obj.scale.set(sc, sc, sc);
+  }
+  const span = DASH_N * DASH_SP;
+  for (let i = 0; i < dashes.length; i++) {
+    const x = ((((i * DASH_SP - dist) % span) + span) % span) - span / 2;
+    dashes[i].position.x = x;
+  }
+  for (let i = 0; i < clouds.length; i++) {
+    const c = clouds[i];
+    c.position.x = c.userData.base + Math.sin(time * 0.02 + i) * 6 + time * 0.2 * 0;
+  }
+}
+
+/* ---------- camera orbit ---------- */
+const cam = { theta: 0.62, phi: 1.3, r: 3.2, vT: 0, vP: 0, target: V(0.06, 0.86, 0) };
+let goal = null, dragging = false, autoRotate = !window.matchMedia('(prefers-reduced-motion: reduce)').matches, userZoomed = false;
+function fitRadius() { const a = camera.aspect || 1.6; return clamp(Math.max(3.1, 3.9 / a + 0.4), 2, 10); }
+function updateCamera() {
+  const sp = Math.sin(cam.phi);
+  camera.position.set(cam.target.x + cam.r * sp * Math.sin(cam.theta), cam.target.y + cam.r * Math.cos(cam.phi), cam.target.z + cam.r * sp * Math.cos(cam.theta));
+  camera.lookAt(cam.target);
+}
+function resize() {
+  const w = stage.clientWidth || window.innerWidth, h = stage.clientHeight || window.innerHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h; camera.updateProjectionMatrix();
+  if (!userZoomed && !goal) cam.r = fitRadius();
+}
+const dom = renderer.domElement;
+dom.style.touchAction = 'none';
+const btnSpin = document.getElementById('btnSpin'), btnRide = document.getElementById('btnRide'), speedEl = document.getElementById('speed');
+function setPressed(b, on) { if (b) b.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+function stopAuto() { if (autoRotate) { autoRotate = false; setPressed(btnSpin, false); } }
+const ptrs = new Map();
+let pinch0 = 0, r0 = 0;
+dom.addEventListener('pointerdown', function (e) {
+  dom.setPointerCapture(e.pointerId);
+  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  dragging = true; goal = null; stopAuto(); cam.vT = 0; cam.vP = 0;
+  if (ptrs.size === 2) { const a = Array.from(ptrs.values()); pinch0 = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y); r0 = cam.r; }
+});
+dom.addEventListener('pointermove', function (e) {
+  const p = ptrs.get(e.pointerId); if (!p) return;
+  const dx = e.clientX - p.x, dy = e.clientY - p.y;
+  p.x = e.clientX; p.y = e.clientY;
+  if (ptrs.size === 1) {
+    cam.theta -= dx * 0.0075; cam.phi = clamp(cam.phi - dy * 0.0075, 0.12, 1.52);
+    cam.vT = -dx * 0.0075; cam.vP = -dy * 0.0075;
+  } else if (ptrs.size === 2) {
+    const a = Array.from(ptrs.values());
+    const d = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y);
+    if (pinch0 > 0) { cam.r = clamp(r0 * (pinch0 / d), 1.5, 10); userZoomed = true; }
+  }
+});
+function endPtr(e) { ptrs.delete(e.pointerId); if (ptrs.size === 0) dragging = false; }
+dom.addEventListener('pointerup', endPtr);
+dom.addEventListener('pointercancel', endPtr);
+dom.addEventListener('wheel', function (e) {
+  e.preventDefault(); goal = null; userZoomed = true;
+  cam.r = clamp(cam.r * Math.exp(e.deltaY * 0.0012), 1.5, 10);
+}, { passive: false });
+dom.tabIndex = 0;
+dom.setAttribute('aria-label', L.canvas || '3D view of a pelican riding a bicycle. Drag to rotate, scroll to zoom, arrow keys also rotate.');
+dom.addEventListener('keydown', function (e) {
+  const k = e.key; let used = true;
+  if (k === 'ArrowLeft') cam.theta += 0.12; else if (k === 'ArrowRight') cam.theta -= 0.12;
+  else if (k === 'ArrowUp') cam.phi = clamp(cam.phi - 0.1, 0.12, 1.52); else if (k === 'ArrowDown') cam.phi = clamp(cam.phi + 0.1, 0.12, 1.52);
+  else if (k === '+' || k === '=') { cam.r = clamp(cam.r * 0.9, 1.5, 10); userZoomed = true; }
+  else if (k === '-') { cam.r = clamp(cam.r * 1.1, 1.5, 10); userZoomed = true; }
+  else used = false;
+  if (used) { e.preventDefault(); goal = null; stopAuto(); }
+});
+
+const VIEWS = { three: [0.62, 1.3], side: [0, 1.5], front: [Math.PI / 2, 1.42], back: [-Math.PI / 2, 1.4], top: [0.0, 0.2] };
+function wrapAngle(a) { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; }
+document.querySelectorAll('[data-view]').forEach(function (b) {
+  b.addEventListener('click', function () {
+    const v = VIEWS[b.getAttribute('data-view')]; if (!v) return;
+    stopAuto();
+    userZoomed = false;
+    goal = { theta: cam.theta + wrapAngle(v[0] - cam.theta), phi: v[1], r: fitRadius() };
+  });
+});
+if (btnSpin) btnSpin.addEventListener('click', function () { autoRotate = !autoRotate; setPressed(btnSpin, autoRotate); });
+if (btnRide) btnRide.addEventListener('click', function () { riding = !riding; setPressed(btnRide, riding); });
+if (speedEl) speedEl.addEventListener('input', function () { speed = parseFloat(speedEl.value) || 0; });
+setPressed(btnSpin, autoRotate); setPressed(btnRide, riding);
+
+/* ---------- time of day ---------- */
+function drawSky(c) {
+  const cv = skyTex._cv, g = cv.getContext('2d');
+  const gr = g.createLinearGradient(0, 0, 0, cv.height);
+  gr.addColorStop(0, c[0]); gr.addColorStop(0.3, c[1]); gr.addColorStop(0.45, c[2]); gr.addColorStop(0.5, c[3]); gr.addColorStop(1, c[3]);
+  g.fillStyle = gr; g.fillRect(0, 0, cv.width, cv.height);
+  skyTex.needsUpdate = true;
+}
+const starPos = [];
+for (let i = 0; i < 800; i++) {
+  const u = rnd() * Math.PI * 2, v = Math.acos(rnd() * 0.95 + 0.04);
+  starPos.push(280 * Math.sin(v) * Math.cos(u), 280 * Math.cos(v), 280 * Math.sin(v) * Math.sin(u));
+}
+const starGeo = new T.BufferGeometry();
+starGeo.setAttribute('position', new T.Float32BufferAttribute(starPos, 3));
+const stars = new T.Points(starGeo, new T.PointsMaterial({ color: 0xffffff, size: 1.8, sizeAttenuation: false, fog: false, transparent: true, opacity: 0, depthWrite: false }));
+stars.visible = false; scene.add(stars);
+const TOD = {
+  day: { sky: ['#3f9fe8', '#86c9f2', '#cbe9f7', '#ffe9c8'], fog: 0xffe9c8, hemi: [0xe6f3ff, 0xb9d9a3, 0.85], dir: [0xfff0d2, 0.85, 3.5, 6, 5], sun: [-120, 52, -150, 110, 0xffffff], stars: 0, lamp: false, grass: 0x8ccf7c, road: 0x5b6371, cloud: 0.92, hill: [0x9cc7b0, 0xa9cdbf, 0x94bfa6] },
+  dusk: { sky: ['#343a86', '#b45b86', '#ff9a62', '#ffc98a'], fog: 0xf0a679, hemi: [0xffd2b0, 0x8f7488, 0.62], dir: [0xff9a5a, 0.95, -5, 2.4, 4], sun: [-150, 16, -120, 150, 0xffb070], stars: 0.25, lamp: true, grass: 0x779f68, road: 0x4d4859, cloud: 0.8, hill: [0x8a6f86, 0x9b7a8c, 0x80657c] },
+  night: { sky: ['#050914', '#0c1630', '#1a2850', '#26335c'], fog: 0x16213f, hemi: [0x6f86c9, 0x1a2236, 0.55], dir: [0x9fb4ff, 0.4, 4, 7, 3], sun: [-110, 70, -150, 60, 0xd5ddff], stars: 1, lamp: true, grass: 0x2f4b3d, road: 0x2a2f3a, cloud: 0.12, hill: [0x24344a, 0x2a3b52, 0x20304a] }
+};
+function applyTod(name) {
+  const p = TOD[name]; if (!p) return;
+  drawSky(p.sky);
+  scene.fog.color.setHex(p.fog); renderer.setClearColor(p.fog);
+  hemi.color.setHex(p.hemi[0]); hemi.groundColor.setHex(p.hemi[1]); hemi.intensity = p.hemi[2];
+  dl.color.setHex(p.dir[0]); dl.intensity = p.dir[1]; dl.position.set(p.dir[2], p.dir[3], p.dir[4]);
+  sun.position.set(p.sun[0], p.sun[1], p.sun[2]); sun.scale.set(p.sun[3], p.sun[3], 1); sun.material.color.setHex(p.sun[4]);
+  stars.material.opacity = p.stars; stars.visible = p.stars > 0;
+  grass.material.color.setHex(p.grass); road.material.color.setHex(p.road); matCloud.opacity = p.cloud;
+  hillMats.forEach(function (m, i) { m.color.setHex(p.hill[i]); });
+  lampGlows.forEach(function (g) { g.visible = p.lamp; });
+  const night = name === 'night' || name === 'dusk';
+  headMat.emissiveIntensity = night ? 2 : 0.15; spot.intensity = name === 'night' ? 1.8 : (name === 'dusk' ? 0.7 : 0);
+}
+/* ---------- look: colours, x-ray, bell, fullscreen ---------- */
+function setXray(on) {
+  [bike, rider].forEach(function (grp) {
+    grp.traverse(function (o) {
+      if (!o.isMesh) return;
+      (Array.isArray(o.material) ? o.material : [o.material]).forEach(function (m) { if (m && !m.keepWire) m.wireframe = on; });
+    });
+  });
+}
+const keepWire = bike.children.filter(function (c) { return c.children && c.children.length > 3; });
+keepWire.forEach(function (g) { g.traverse(function (o) { if (o.isMesh && o.material && o.material.wireframe) o.material.keepWire = true; }); });
+let bellShake = 0, audio = null;
+function ding() {
+  bellShake = 1;
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    [0, 0.2].forEach(function (off) {
+      const t = audio.currentTime + off;
+      [[1760, 0.2], [2637, 0.11], [3520, 0.05]].forEach(function (fg) {
+        const o = audio.createOscillator(), a = audio.createGain();
+        o.type = 'sine'; o.frequency.value = fg[0];
+        a.gain.setValueAtTime(fg[1], t); a.gain.exponentialRampToValueAtTime(0.0001, t + 1.1);
+        o.connect(a); a.connect(audio.destination); o.start(t); o.stop(t + 1.15);
+      });
+    });
+  } catch (err) { /* sound is optional */ }
+}
+const SWATCH = {
+  frame: function (hex) { matFrame.color.setHex(hex); matFrameDark.color.setHex(hex); matFrameDark.color.multiplyScalar(0.6); },
+  helmet: function (hex) { matHelmet.color.setHex(hex); },
+  scarf: function (hex) { matScarf.color.setHex(hex); }
+};
+document.querySelectorAll('[data-sw]').forEach(function (b) {
+  b.addEventListener('click', function () {
+    const kind = b.getAttribute('data-sw'), fn = SWATCH[kind]; if (!fn) return;
+    fn(parseInt(b.getAttribute('data-color').replace('#', ''), 16));
+    document.querySelectorAll('[data-sw="' + kind + '"]').forEach(function (o) { setPressed(o, o === b); });
+  });
+});
+const todBtns = document.querySelectorAll('[data-tod]');
+todBtns.forEach(function (b) {
+  b.addEventListener('click', function () {
+    applyTod(b.getAttribute('data-tod'));
+    todBtns.forEach(function (o) { setPressed(o, o === b); });
+  });
+});
+const btnXray = document.getElementById('btnXray'), btnBell = document.getElementById('btnBell'), btnFull = document.getElementById('btnFull'), btnReset = document.getElementById('btnReset'), btnHide = document.getElementById('btnHide'), dock = document.getElementById('dock');
+let xray = false;
+if (btnXray) btnXray.addEventListener('click', function () { xray = !xray; setXray(xray); setPressed(btnXray, xray); });
+if (btnBell) btnBell.addEventListener('click', ding);
+if (btnFull) {
+  if (!document.fullscreenEnabled) btnFull.hidden = true;
+  btnFull.addEventListener('click', function () {
+    try {
+      const r = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+      if (r && r.catch) r.catch(function () {});
+    } catch (err) { /* not available here */ }
+  });
+}
+if (btnReset) btnReset.addEventListener('click', function () {
+  stopAuto(); userZoomed = false;
+  goal = { theta: cam.theta + wrapAngle(VIEWS.three[0] - cam.theta), phi: VIEWS.three[1], r: fitRadius() };
+});
+if (btnHide) btnHide.addEventListener('click', function () {
+  const show = dock.hidden; dock.hidden = !show;
+  btnHide.textContent = show ? btnHide.getAttribute('data-on') : btnHide.getAttribute('data-off');
+  btnHide.setAttribute('aria-expanded', show ? 'true' : 'false');
+});
+window.addEventListener('keydown', function (e) { if (e.key === 'b' || e.key === 'B') ding(); });
+
+/* ---------- loop ---------- */
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min((now - last) / 1000, 0.05); last = now;
+  time += dt;
+  if (riding) {
+    const v = BASE_V * speed;
+    dist += v * dt; wheelAng += (v * dt) / wheelR; phi -= CADENCE * speed * dt;
+  }
+  poseRide(); poseWorld();
+  const bl = time % 4.2, blink = bl > 4.05 ? Math.abs(Math.sin(((bl - 4.05) / 0.15) * Math.PI)) : 0;
+  eyeGroups.forEach(function (e) { e.scale.y = 1 - 0.9 * blink; });
+  bell.rotation.z = bellShake > 0 ? Math.sin(time * 45) * 0.35 * bellShake : 0;
+  bellShake = Math.max(0, bellShake - dt * 1.1);
+  ribbons.forEach(function (u) { u(time); });
+  if (goal) {
+    const k = Math.min(1, dt * 5);
+    cam.theta += (goal.theta - cam.theta) * k; cam.phi += (goal.phi - cam.phi) * k; cam.r += (goal.r - cam.r) * k;
+    if (Math.abs(goal.theta - cam.theta) < 0.003 && Math.abs(goal.phi - cam.phi) < 0.003 && Math.abs(goal.r - cam.r) < 0.01) goal = null;
+  } else if (!dragging) {
+    cam.theta += cam.vT; cam.phi = clamp(cam.phi + cam.vP, 0.12, 1.52);
+    cam.vT *= 0.92; cam.vP *= 0.92;
+    if (autoRotate) cam.theta += dt * 0.35;
+  }
+  updateCamera();
+  renderer.render(scene, camera);
+  if (!msg.hidden) msg.hidden = true;
+  window.requestAnimationFrame(frame);
+}
+window.addEventListener('resize', resize);
+if (window.ResizeObserver) new ResizeObserver(resize).observe(stage);
+resize();
+poseRide(); poseWorld(); updateCamera();
+window.requestAnimationFrame(frame);
+})();
+
+</script>
+
+</body></html>
