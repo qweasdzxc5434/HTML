@@ -1,0 +1,2571 @@
+<!-- 娱乐项目声明：本作品为娱乐项目，仅供学习与消遣，请勿用于正式用途。作者并不会写代码，但对 HTML 这种使用方便的语言有很大兴趣，因此让 AI 帮忙开发了这个作品。本作品由 AI 独立完成：Gemini Helium（谷歌），作者仅提出想法并测试。 -->
+<!DOCTYPE html>
+<!--
+  =====================================================================
+  《债务翻盘：赌命抛币》 Debt Flip Roguelike (v4.0 GitHub Release)
+  ---------------------------------------------------------------------
+  Created with ❤️ by Gemini (Google AI)
+  设计灵感：抖音抛硬币肉鸽玩法 + 玩家深度平衡反馈定制
+  特性：单文件零依赖 · 桌面/手机自适应 · 多存档管理 · 经济慢节奏精调
+        硬币限购商店 · 无尽模式无上限 · 资产阶梯赌桌扩建 · 精细矢量绘制
+  =====================================================================
+-->
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>债务翻盘：赌命抛币 v4.0</title>
+<style>
+  :root {
+    --bg: #04130e;
+    --felt-1: #0e4c38;
+    --felt-2: #06241a;
+    --panel: #091e17;
+    --panel-2: #0d2a20;
+    --border: rgba(212, 162, 76, 0.38);
+    --border-strong: rgba(244, 196, 93, 0.72);
+    --gold: #f4c45d;
+    --emerald: #34d399;
+    --cyan: #38bdf8;
+    --purple: #c084fc;
+    --crimson: #f87171;
+    --text: #f7f4ec;
+    --muted: #93afa4;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Inter", system-ui, -apple-system, sans-serif;
+  }
+
+  button, input { font-family: inherit; }
+  input { user-select: text; -webkit-user-select: text; }
+  .hidden { display: none !important; }
+
+  #gameShell {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* 顶部 HUD（严格两行自适应，超大科学计数法也绝不重叠） */
+  #hud {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 10px;
+    padding: 6px 10px;
+    background: linear-gradient(180deg, #051812 0%, #09241b 100%);
+    border-bottom: 1.5px solid var(--border);
+    flex-shrink: 0;
+    z-index: 20;
+    flex-wrap: wrap;
+    overflow: hidden;
+  }
+
+  .hud-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    flex: 1 1 280px;
+  }
+
+  .money-block {
+    min-width: 0;
+    flex-shrink: 0;
+    max-width: 48%;
+  }
+  .money-top {
+    font-size: 10px;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .tier-badge-sm { color: #7dd3fc; font-weight: 800; }
+  .endless-badge {
+    background: linear-gradient(135deg, #a855f7, #ec4899);
+    color: #fff;
+    padding: 0 5px;
+    border-radius: 999px;
+    font-size: 9px;
+    font-weight: 900;
+    flex-shrink: 0;
+  }
+
+  .money-val {
+    font-size: clamp(15px, 2.4vw, 19px);
+    font-weight: 900;
+    color: var(--gold);
+    line-height: 1.15;
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 0 12px rgba(244, 196, 93, 0.35);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .bars-block {
+    flex: 1;
+    min-width: 110px;
+    max-width: 280px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    overflow: hidden;
+  }
+
+  .bar-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    gap: 6px;
+    white-space: nowrap;
+  }
+  .bar-row span:last-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-align: right;
+  }
+
+  .bar-bg {
+    height: 7px;
+    background: rgba(0, 0, 0, 0.56);
+    border-radius: 999px;
+    overflow: hidden;
+    border: 1px solid rgba(244, 196, 93, 0.25);
+  }
+  .bar-bg.sm { height: 5px; border-color: rgba(56, 189, 248, 0.28); }
+  .bar-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #b88227, #f4c45d, #34d399);
+    transition: width 0.22s ease;
+  }
+  .bar-fill.card { background: linear-gradient(90deg, #0284c7, #38bdf8, #c084fc); }
+
+  .hud-right {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 1;
+    min-width: 0;
+    justify-content: flex-end;
+    flex-wrap: nowrap;
+  }
+
+  .stat-chip {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(212, 162, 76, 0.22);
+    border-radius: 7px;
+    padding: 3px 6px;
+    font-size: 10px;
+    line-height: 1.15;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    max-width: 96px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .stat-chip span { display: block; color: var(--muted); font-size: 9px; }
+  .stat-chip strong { font-size: 12px; color: var(--text); }
+  .stat-chip strong.gold { color: var(--gold); }
+  .stat-chip strong.green { color: var(--emerald); }
+  .stat-chip strong.cyan { color: var(--cyan); }
+
+  .icon-btn {
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 6px 8px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.14s ease;
+    white-space: nowrap;
+  }
+  .icon-btn:hover { background: rgba(244, 196, 93, 0.18); border-color: var(--gold); }
+
+  /* 主工作区：桌面左右 / 手机上下 */
+  #workspace {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 1fr 390px;
+    overflow: hidden;
+  }
+
+  #tableWrap {
+    position: relative;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    background: radial-gradient(circle at center, #08231b 0%, #030e0a 100%);
+  }
+
+  #gameCanvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  .table-overlay-top {
+    position: absolute;
+    top: 8px;
+    left: 10px;
+    right: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    pointer-events: none;
+    z-index: 5;
+  }
+
+  #bossBanner {
+    background: rgba(6, 18, 14, 0.88);
+    border: 1px solid rgba(244, 196, 93, 0.36);
+    border-radius: 999px;
+    padding: 4px 12px;
+    font-size: 11px;
+    color: #fde68a;
+    max-width: 60%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  #tableTierPill {
+    background: rgba(6, 18, 14, 0.84);
+    border: 1px solid rgba(52, 211, 153, 0.38);
+    color: #6ee7b7;
+    font-size: 10px;
+    font-weight: 800;
+    padding: 3px 9px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  #comboBadge {
+    position: absolute;
+    bottom: 10px;
+    right: 10px;
+    background: rgba(24, 14, 5, 0.88);
+    border: 1px solid var(--gold);
+    color: var(--gold);
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 800;
+    pointer-events: none;
+    opacity: 0;
+    transform: scale(0.9);
+    transition: all 0.16s ease;
+    z-index: 5;
+  }
+  #comboBadge.active { opacity: 1; transform: scale(1); }
+
+  #flipTableBtn {
+    position: absolute;
+    bottom: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: linear-gradient(135deg, #f59e0b, #fbbf24);
+    color: #1c1103;
+    border: 1.5px solid #fef3c7;
+    border-radius: 999px;
+    padding: 8px 18px;
+    font-size: 13px;
+    font-weight: 900;
+    cursor: pointer;
+    box-shadow: 0 6px 20px rgba(245, 158, 11, 0.38);
+    transition: transform 0.1s ease, filter 0.14s ease;
+    z-index: 8;
+    white-space: nowrap;
+  }
+  #flipTableBtn:hover { filter: brightness(1.08); }
+  #flipTableBtn:active { transform: translateX(-50%) scale(0.94); }
+  @media (max-width: 840px) {
+    #flipTableBtn { bottom: 8px; padding: 6px 14px; font-size: 12px; }
+  }
+
+  #tableHint {
+    position: absolute;
+    bottom: 10px;
+    left: 12px;
+    font-size: 10px;
+    color: rgba(247, 244, 236, 0.62);
+    background: rgba(0, 0, 0, 0.38);
+    padding: 3px 9px;
+    border-radius: 999px;
+    pointer-events: none;
+    z-index: 5;
+  }
+
+  /* 水印 */
+  #watermark {
+    position: absolute;
+    bottom: 50px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 9px;
+    letter-spacing: 0.4px;
+    color: rgba(244, 196, 93, 0.28);
+    pointer-events: none;
+    z-index: 4;
+    white-space: nowrap;
+  }
+
+  /* 右侧 / 手机下半部：常驻面板 */
+  #sidePanel {
+    background: var(--panel);
+    border-left: 1.5px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .panel-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+    background: #061712;
+  }
+
+  .tab-btn {
+    padding: 9px 4px;
+    font-size: 11.5px;
+    font-weight: 800;
+    color: var(--muted);
+    background: transparent;
+    border: none;
+    border-bottom: 2.5px solid transparent;
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+  .tab-btn.active {
+    color: var(--gold);
+    border-bottom-color: var(--gold);
+    background: rgba(244, 196, 93, 0.08);
+  }
+
+  .panel-view {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* 独立换道具卡专区 */
+  #rerollZone {
+    padding: 8px 10px;
+    background: linear-gradient(135deg, rgba(14, 116, 144, 0.22), rgba(88, 28, 135, 0.2));
+    border-bottom: 1px solid rgba(56, 189, 248, 0.3);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .reroll-title { font-size: 12px; font-weight: 800; color: #bae6fd; }
+  .reroll-sub { font-size: 10px; color: #9ec5d6; }
+  .reroll-btns { display: flex; gap: 5px; flex-shrink: 0; }
+
+  .btn-mini {
+    border: 1px solid transparent;
+    border-radius: 8px;
+    padding: 6px 8px;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: transform 0.1s ease;
+    white-space: nowrap;
+  }
+  .btn-mini:active:not(:disabled) { transform: scale(0.95); }
+  .btn-mini:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-use-card { background: linear-gradient(135deg, #0284c7, #38bdf8); color: #051826; border-color: #bae6fd; }
+  .btn-buy-card { background: linear-gradient(135deg, #d97706, #f59e0b); color: #1b1003; border-color: #fde68a; }
+
+  .scroll-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 9px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .shop-card {
+    background: linear-gradient(150deg, rgba(255, 255, 255, 0.06), rgba(0, 0, 0, 0.28));
+    border: 1.5px solid rgba(212, 162, 76, 0.28);
+    border-radius: 12px;
+    padding: 9px 10px;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+  }
+  .shop-card.rarity-rare { border-color: rgba(56, 189, 248, 0.48); }
+  .shop-card.rarity-epic { border-color: rgba(192, 132, 252, 0.56); }
+  .shop-card.rarity-legend {
+    border-color: rgba(244, 196, 93, 0.78);
+    background: linear-gradient(150deg, rgba(244, 196, 93, 0.13), rgba(0, 0, 0, 0.28));
+  }
+  .shop-card.sold { opacity: 0.46; filter: grayscale(0.55); }
+
+  .shop-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: rgba(0, 0, 0, 0.34);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    flex-shrink: 0;
+  }
+  .coin-swatch {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 2.5px solid #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 900;
+    box-shadow: inset 0 -3px 6px rgba(0,0,0,0.4), 0 2px 6px rgba(0,0,0,0.45);
+  }
+
+  .shop-body { flex: 1; min-width: 0; }
+  .shop-name-row { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+  .shop-name { font-size: 12.5px; font-weight: 800; color: #fff; }
+  .shop-tag {
+    font-size: 9px;
+    font-weight: 800;
+    padding: 1px 5px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.12);
+    color: #e2e8f0;
+  }
+  .rarity-rare .shop-tag { background: rgba(56, 189, 248, 0.22); color: #7dd3fc; }
+  .rarity-epic .shop-tag { background: rgba(192, 132, 252, 0.22); color: #e9d5ff; }
+  .rarity-legend .shop-tag { background: rgba(244, 196, 93, 0.26); color: #fde68a; }
+
+  .shop-desc { font-size: 10.5px; color: #b7ccc3; line-height: 1.35; margin-top: 2px; }
+  .shop-meta { font-size: 10px; color: var(--gold); margin-top: 3px; font-weight: 700; }
+
+  .shop-buy-btn {
+    background: linear-gradient(135deg, #10b981, #059669);
+    color: #fff;
+    border: 1px solid #6ee7b7;
+    border-radius: 9px;
+    padding: 7px 9px;
+    font-size: 11.5px;
+    font-weight: 900;
+    cursor: pointer;
+    flex-shrink: 0;
+    min-width: 74px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+  .shop-buy-btn:active:not(:disabled) { transform: scale(0.95); }
+  .shop-buy-btn:disabled {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.16);
+    color: #87a096;
+    cursor: not-allowed;
+  }
+
+  .owned-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+  .owned-item {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(212, 162, 76, 0.24);
+    border-radius: 10px;
+    padding: 7px 8px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .owned-item .o-icon { font-size: 19px; }
+  .owned-item .o-info { min-width: 0; flex: 1; }
+  .owned-item .o-name { font-size: 11px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .owned-item .o-cnt { font-size: 10px; color: var(--gold); font-weight: 700; }
+
+  .summary-box {
+    background: rgba(0, 0, 0, 0.28);
+    border: 1px solid rgba(212, 162, 76, 0.25);
+    border-radius: 10px;
+    padding: 9px 10px;
+    font-size: 11px;
+    line-height: 1.62;
+    color: #cde0d8;
+  }
+
+  /* 手机端：上半屏抛币 + 下半屏商店 */
+  @media (max-width: 840px) {
+    #hud {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 5px;
+      padding: 6px 8px;
+    }
+    .hud-left {
+      flex: none;
+      width: 100%;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .money-block { max-width: 44%; }
+    .bars-block { max-width: 54%; }
+    .hud-right {
+      width: 100%;
+      justify-content: space-between;
+      gap: 4px;
+    }
+    .stat-chip {
+      flex: 1;
+      max-width: none;
+      padding: 2px 4px;
+    }
+    .stat-chip strong { font-size: 10.5px; }
+    .icon-btn { padding: 4px 7px; font-size: 11px; }
+    #workspace {
+      grid-template-columns: 1fr;
+      grid-template-rows: 46% 54%;
+    }
+    #sidePanel {
+      border-left: none;
+      border-top: 2px solid var(--border-strong);
+    }
+    .stat-chip.hide-sm { display: none; }
+    .money-val { font-size: 15px; }
+    #tableHint, #watermark { display: none; }
+    #flipTableBtn .kbd-hint { display: none; }
+    .scroll-list.two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+      padding: 8px;
+      align-content: start;
+    }
+    .scroll-list.two-col .shop-card {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 5px;
+      padding: 8px;
+    }
+    .scroll-list.two-col .shop-buy-btn { width: 100%; padding: 5px 6px; font-size: 11px; }
+    .shop-icon { width: 32px; height: 32px; font-size: 18px; }
+  }
+
+  /* 弹窗系统 */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(2, 10, 7, 0.87);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+    z-index: 100;
+  }
+
+  .modal {
+    width: 100%;
+    max-width: 780px;
+    max-height: 92vh;
+    overflow-y: auto;
+    background: linear-gradient(160deg, #0d2c21 0%, #061812 100%);
+    border: 2px solid var(--border);
+    border-radius: 18px;
+    padding: 22px 20px;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.78);
+  }
+
+  .modal-head { text-align: center; margin-bottom: 14px; }
+  .modal-head h1 {
+    font-size: clamp(23px, 4.4vw, 34px);
+    color: var(--gold);
+    text-shadow: 0 2px 20px rgba(244, 196, 93, 0.45);
+    margin-bottom: 5px;
+  }
+  .modal-head h2 { font-size: clamp(19px, 3vw, 24px); color: var(--gold); margin-bottom: 4px; }
+  .modal-head p { font-size: 12px; color: #c2d7ce; line-height: 1.5; }
+
+  .menu-actions {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .btn-main {
+    border-radius: 12px;
+    padding: 11px 14px;
+    font-size: 13.5px;
+    font-weight: 900;
+    cursor: pointer;
+    border: 1.5px solid transparent;
+    transition: transform 0.12s ease, filter 0.15s ease;
+  }
+  .btn-main:active { transform: scale(0.97); }
+  .btn-main:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-gold { background: linear-gradient(135deg, #d97706, #fbbf24); color: #1c1203; border-color: #fef3c7; }
+  .btn-emerald { background: linear-gradient(135deg, #059669, #34d399); color: #032016; border-color: #a7f3d0; }
+  .btn-ghost { background: rgba(255, 255, 255, 0.08); color: #f1f5f9; border-color: var(--border); }
+  .btn-danger { background: rgba(239, 68, 68, 0.22); color: #fca5a5; border-color: rgba(248, 113, 113, 0.5); }
+
+  .save-list { display: flex; flex-direction: column; gap: 8px; margin: 8px 0 12px; max-height: 290px; overflow-y: auto; }
+  .save-card {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1.5px solid rgba(212, 162, 76, 0.28);
+    border-radius: 12px;
+    padding: 10px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .save-card.active-save { border-color: var(--emerald); background: rgba(16, 185, 129, 0.09); }
+  .save-info { flex: 1; min-width: 180px; }
+  .save-title { font-size: 13.5px; font-weight: 800; color: #fff; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .save-meta { font-size: 10.5px; color: var(--muted); margin-top: 3px; line-height: 1.4; }
+  .save-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+
+  .form-group { margin-bottom: 14px; }
+  .form-group label { display: block; font-size: 12px; font-weight: 800; color: var(--gold); margin-bottom: 6px; }
+  .text-input {
+    width: 100%; padding: 10px 12px; border-radius: 10px;
+    border: 1.5px solid var(--border); background: rgba(0,0,0,0.42); color: #fff; font-size: 14px; outline: none;
+  }
+  .text-input:focus { border-color: var(--gold); }
+
+  .tier-select-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; }
+  @media (max-width: 600px) { .tier-select-grid { grid-template-columns: 1fr; } }
+  .tier-opt {
+    background: rgba(255, 255, 255, 0.05); border: 2px solid rgba(212, 162, 76, 0.28);
+    border-radius: 12px; padding: 11px; cursor: pointer;
+  }
+  .tier-opt.selected { border-color: var(--gold); background: rgba(244, 196, 93, 0.14); }
+  .tier-opt .t-name { font-size: 14px; font-weight: 900; color: #fff; }
+  .tier-opt .t-goal { font-size: 18px; font-weight: 900; color: var(--gold); margin: 2px 0; }
+  .tier-opt .t-sub { font-size: 10px; color: #b8ccc3; line-height: 1.35; }
+
+  .codex-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 7px; margin-bottom: 12px; }
+  .codex-card { background: rgba(255,255,255,0.05); border: 1px solid rgba(212,162,76,0.22); border-radius: 10px; padding: 8px; font-size: 10.5px; }
+  .codex-card strong { color: var(--gold); display: block; margin-bottom: 2px; }
+
+  .modal-footer { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+  .win-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; margin: 14px 0; }
+  .win-stat { background: rgba(255,255,255,0.06); border: 1px solid var(--border); border-radius: 12px; padding: 10px; }
+  .win-stat span { display: block; font-size: 10px; color: var(--muted); }
+  .win-stat strong { font-size: 17px; color: var(--gold); }
+
+  .credit-foot {
+    margin-top: 10px;
+    text-align: center;
+    font-size: 10px;
+    color: rgba(244, 196, 93, 0.55);
+  }
+
+  #toast {
+    position: fixed;
+    top: 60px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-10px);
+    background: rgba(7, 22, 16, 0.96);
+    border: 1.5px solid var(--gold);
+    color: #fde68a;
+    padding: 7px 16px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 800;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.22s ease;
+    z-index: 200;
+    white-space: nowrap;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  .empty-state {
+    text-align: center;
+    padding: 18px;
+    font-size: 12px;
+    color: var(--muted);
+    background: rgba(0, 0, 0, 0.22);
+    border-radius: 12px;
+    border: 1px dashed rgba(212, 162, 76, 0.28);
+  }
+</style>
+</head>
+<body>
+<div id="gameShell">
+  <!-- 顶部 HUD -->
+  <header id="hud">
+    <div class="hud-left">
+      <div class="money-block">
+        <div class="money-top">
+          <span id="saveNameTag">未载入</span>
+          <span class="tier-badge-sm" id="tierTag"></span>
+          <span class="endless-badge hidden" id="endlessBadge">无尽</span>
+        </div>
+        <div class="money-val" id="moneyDisplay">¥0</div>
+      </div>
+
+      <div class="bars-block">
+        <div class="bar-row">
+          <span id="debtLabel">还债</span>
+          <span id="debtText">0 / 1亿</span>
+        </div>
+        <div class="bar-bg"><div class="bar-fill" id="debtBar"></div></div>
+        <div class="bar-row">
+          <span style="color:#7dd3fc;">下张换道具卡</span>
+          <span id="cardMilestoneText">¥0 / ¥120</span>
+        </div>
+        <div class="bar-bg sm"><div class="bar-fill card" id="cardMilestoneBar"></div></div>
+      </div>
+    </div>
+
+    <div class="hud-right">
+      <div class="stat-chip"><span>倍率</span><strong class="gold" id="multDisplay">×1</strong></div>
+      <div class="stat-chip hide-sm"><span>正面</span><strong class="cyan" id="headsDisplay">×1.0</strong></div>
+      <div class="stat-chip"><span>秒赚</span><strong class="green" id="epsDisplay">¥0/s</strong></div>
+      <div class="stat-chip hide-sm"><span>猫/陀/扇</span><strong id="autoDisplay">0/0/0</strong></div>
+      <button class="icon-btn" id="saveNowBtn" title="立即保存">💾</button>
+      <button class="icon-btn" id="muteBtn" title="静音 (M)">🔊</button>
+      <button class="icon-btn" id="menuBtn" title="主菜单 / 存档">菜单</button>
+    </div>
+  </header>
+
+  <!-- 工作区：桌面左右 / 手机上下 -->
+  <main id="workspace">
+    <section id="tableWrap">
+      <div class="table-overlay-top">
+        <div id="bossBanner">🧔‍♂️ 赌场老板：“就给你一枚破铜板，慢慢给我翻！”</div>
+        <div id="tableTierPill">Lv.1 破旧小茶几</div>
+      </div>
+      <canvas id="gameCanvas"></canvas>
+      <div id="tableHint">点击单翻 1 枚 · Space 一键翻桌</div>
+      <button id="flipTableBtn" title="免费翻起桌上全部硬币 (Space)">🙌 一键翻桌<span class="kbd-hint"> (Space)</span></button>
+      <div id="watermark">Built by Gemini (Google AI)</div>
+      <div id="comboBadge">🔥 连击 ×1.0</div>
+    </section>
+
+    <aside id="sidePanel">
+      <div class="panel-tabs">
+        <button class="tab-btn active" id="tabShopBtn">🛒 黑市道具</button>
+        <button class="tab-btn" id="tabCoinBtn">🪙 硬币铺</button>
+        <button class="tab-btn" id="tabOwnedBtn">🎒 已拥有</button>
+      </div>
+
+      <!-- 道具商店 -->
+      <div class="panel-view" id="shopView">
+        <div id="rerollZone">
+          <div>
+            <div class="reroll-title">🎫 换道具卡：<span id="rerollCount">1</span> 张</div>
+            <div class="reroll-sub">买满上限才售罄 · 无尽模式无上限</div>
+          </div>
+          <div class="reroll-btns">
+            <button class="btn-mini btn-use-card" id="useRerollBtn">换一批</button>
+            <button class="btn-mini btn-buy-card" id="buyRerollBtn">买卡 ¥80</button>
+          </div>
+        </div>
+        <div class="scroll-list two-col" id="shopList"></div>
+      </div>
+
+      <!-- 硬币铺（独立购买与限购） -->
+      <div class="panel-view hidden" id="coinView">
+        <div class="scroll-list two-col" id="coinShopList"></div>
+      </div>
+
+      <!-- 已拥有 & 统计 -->
+      <div class="panel-view hidden" id="ownedView">
+        <div class="scroll-list" id="ownedList"></div>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<!-- 主菜单 -->
+<div class="overlay" id="mainMenuOverlay">
+  <div class="modal">
+    <div class="modal-head">
+      <h1>🪙 债务翻盘：赌命抛币</h1>
+      <p>
+        开局仅 <strong>1 枚铜板</strong>，一步步在【硬币铺】买入高阶币种、扩张赌桌规模、搭配电风扇/招财猫/旋风陀螺与指数倍率！<br>
+        通关后解锁<strong>无尽模式</strong>（全道具与硬币无上限，价格指数攀升，流畅合并渲染）。
+      </p>
+    </div>
+
+    <div class="menu-actions">
+      <button class="btn-main btn-gold" id="continueLastBtn" disabled>▶️ 继续上次存档</button>
+      <button class="btn-main btn-emerald" id="openNewSaveBtn">➕ 新建存档</button>
+      <button class="btn-main btn-ghost" id="openCodexBtn">📖 硬币与道具图鉴</button>
+      <button class="btn-main btn-ghost hidden" id="resumeCurrentBtn">↩️ 返回当前赌局</button>
+    </div>
+
+    <div style="font-size:12px;font-weight:800;color:var(--gold);margin-bottom:6px;display:flex;justify-content:space-between;">
+      <span>📁 我的存档列表（最多 12 个）</span>
+      <span style="font-size:10px;color:var(--muted);font-weight:600;">自动保存在本机浏览器</span>
+    </div>
+    <div class="save-list" id="saveList"></div>
+    <div class="credit-foot">《债务翻盘：赌命抛币》v4.0 · Crafted with Gemini (Google AI)</div>
+  </div>
+</div>
+
+<!-- 新建存档 -->
+<div class="overlay hidden" id="newSaveOverlay">
+  <div class="modal" style="max-width:600px;">
+    <div class="modal-head">
+      <h2>➕ 新建存档</h2>
+      <p>命名你的还债存档，并选择债务挑战档位。</p>
+    </div>
+    <div class="form-group">
+      <label for="newSaveName">存档名称</label>
+      <input id="newSaveName" class="text-input" maxlength="18" placeholder="例如：铜板起家 / 赌神冲榜">
+    </div>
+    <div class="form-group">
+      <label>选择债务档位</label>
+      <div class="tier-select-grid" id="tierSelectGrid">
+        <div class="tier-opt selected" data-tier="1">
+          <div class="t-name">普通版</div>
+          <div class="t-goal">还清 ¥1亿</div>
+          <div class="t-sub">铜¥1 铁¥2 银¥2 金¥8 钻¥32<br>×2/×4 上限 5 层</div>
+        </div>
+        <div class="tier-opt" data-tier="2">
+          <div class="t-name">进阶版</div>
+          <div class="t-goal">还清 ¥10亿</div>
+          <div class="t-sub">新增 翡翠¥128 紫晶¥512<br>×2/×4 上限 8 层</div>
+        </div>
+        <div class="tier-opt" data-tier="3">
+          <div class="t-name">赌神版</div>
+          <div class="t-goal">还清 ¥100亿</div>
+          <div class="t-sub">新增 龙纹¥2048 星耀¥8192<br>×2/×4 上限 12 层</div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-main btn-gold" id="confirmNewSaveBtn">创建并开局</button>
+      <button class="btn-main btn-ghost" id="cancelNewSaveBtn">取消</button>
+    </div>
+  </div>
+</div>
+
+<!-- 重命名存档 -->
+<div class="overlay hidden" id="renameOverlay">
+  <div class="modal" style="max-width:440px;">
+    <div class="modal-head"><h2>✏️ 重命名存档</h2></div>
+    <div class="form-group">
+      <label for="renameInput">新存档名</label>
+      <input id="renameInput" class="text-input" maxlength="18">
+    </div>
+    <div class="modal-footer">
+      <button class="btn-main btn-gold" id="confirmRenameBtn">保存名称</button>
+      <button class="btn-main btn-ghost" id="cancelRenameBtn">取消</button>
+    </div>
+  </div>
+</div>
+
+<!-- 删除确认 -->
+<div class="overlay hidden" id="deleteOverlay">
+  <div class="modal" style="max-width:420px;">
+    <div class="modal-head">
+      <h2>🗑️ 确认删除存档？</h2>
+      <p id="deleteTargetText">删除后无法恢复。</p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-main btn-danger" id="confirmDeleteBtn">确认删除</button>
+      <button class="btn-main btn-ghost" id="cancelDeleteBtn">取消</button>
+    </div>
+  </div>
+</div>
+
+<!-- 图鉴 -->
+<div class="overlay hidden" id="codexOverlay">
+  <div class="modal" style="max-width:740px;">
+    <div class="modal-head">
+      <h2>📖 硬币、赌桌与道具图鉴</h2>
+      <p>除铜板 ¥1 外所有硬币收益已精调减半；无尽模式解除所有道具与硬币上限。</p>
+    </div>
+    <div style="font-size:12px;font-weight:800;color:var(--gold);margin-bottom:5px;">🪙 硬币阶梯（可于硬币铺购买）</div>
+    <div class="codex-grid" id="codexCoins"></div>
+    <div style="font-size:12px;font-weight:800;color:var(--gold);margin-bottom:5px;">🎁 全道具池</div>
+    <div class="codex-grid" id="codexRelics"></div>
+    <div class="modal-footer">
+      <button class="btn-main btn-ghost" id="closeCodexBtn">关闭图鉴</button>
+    </div>
+  </div>
+</div>
+
+<!-- 胜利弹窗 -->
+<div class="overlay hidden" id="winOverlay">
+  <div class="modal" style="max-width:540px;">
+    <div class="modal-head">
+      <h1>🎉 债务清零！老板破产！</h1>
+      <p id="winSubtitle">你成功还清了债务！现在可以选择进入无尽模式。</p>
+    </div>
+    <div class="win-stats">
+      <div class="win-stat"><span>最终筹码</span><strong id="winMoney">¥0</strong></div>
+      <div class="win-stat"><span>总翻币</span><strong id="winFlips">0</strong></div>
+      <div class="win-stat"><span>总倍率</span><strong id="winMult">×1</strong></div>
+    </div>
+    <p style="font-size:11.5px;color:#d8b4fe;text-align:center;margin-bottom:10px;">
+      ♾️ 无尽模式：解除所有硬币与道具购买上限，每次购买价格成倍攀升！
+    </p>
+    <div class="modal-footer">
+      <button class="btn-main btn-gold" id="continueEndlessBtn">♾️ 进入无尽模式</button>
+      <button class="btn-main btn-ghost" id="winToMenuBtn">返回主菜单</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+/*!
+ * Debt Flip Roguelike v4.0 — Core Engine & Procedural Vector Art
+ * Authored by Gemini (Google AI) for open GitHub sharing.
+ */
+(() => {
+  'use strict';
+
+  const STORAGE_KEY = 'debt_flip_roguelike_saves_v3';
+  const META_KEY = 'debt_flip_roguelike_meta_v3';
+  const MAX_SAVES = 12;
+  const MAX_PHYS_COINS = 60;
+  const MAX_PHYS_CATS = 10;
+  const MAX_PHYS_TOPS = 8;
+
+  // ==================== 格式化与工具 ====================
+  function fmtMoney(n) {
+    if (!Number.isFinite(n)) return '¥∞';
+    const abs = Math.abs(n);
+    if (abs >= 1e16) return '¥' + n.toExponential(2);
+    if (abs >= 1e12) return '¥' + (n / 1e12).toFixed(2) + '万亿';
+    if (abs >= 1e8) return '¥' + (n / 1e8).toFixed(2) + '亿';
+    if (abs >= 1e4) return '¥' + (n / 1e4).toFixed(abs >= 1e6 ? 1 : 2) + '万';
+    return '¥' + Math.floor(n).toLocaleString('zh-CN');
+  }
+
+  function fmtMult(n) {
+    if (!Number.isFinite(n)) return '×∞';
+    if (n >= 1e12) return '×' + n.toExponential(2);
+    if (n >= 1e8) return '×' + (n / 1e8).toFixed(2) + '亿';
+    if (n >= 1e4) return '×' + (n / 1e4).toFixed(1) + '万';
+    return Number.isInteger(n) ? '×' + n.toLocaleString('zh-CN') : '×' + n.toFixed(n < 10 ? 2 : 1);
+  }
+
+  function fmtTime(ts) {
+    if (!ts) return '刚刚';
+    try {
+      const d = new Date(ts);
+      return `${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    } catch (e) { return '未知'; }
+  }
+
+  function rand(a, b) { return a + Math.random() * (b - a); }
+  function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+  function uid() { return 's_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7); }
+
+  // ==================== Web Audio 音效 ====================
+  const Sound = {
+    ctx: null, muted: false,
+    init() {
+      if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {}); return; }
+      try { const AC = window.AudioContext || window.webkitAudioContext; if (AC) this.ctx = new AC(); } catch (e) {}
+    },
+    tone(freq, dur, type = 'sine', vol = 0.065, slideTo = null) {
+      if (this.muted || !this.ctx) return;
+      try {
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + dur);
+        g.gain.setValueAtTime(vol, now);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+        osc.connect(g); g.connect(this.ctx.destination);
+        osc.start(now); osc.stop(now + dur + 0.01);
+      } catch (e) {}
+    },
+    flip(t = 0) { this.tone(520 + t * 75 + rand(-20, 20), 0.08, 'triangle', 0.048, 860 + t * 85); },
+    lastLandAt: 0,
+    land(t = 0, h = false) {
+      const now = performance.now();
+      if (now - this.lastLandAt < 45) return;
+      this.lastLandAt = now;
+      const f = 620 + t * 90;
+      this.tone(f, 0.08, 'sine', 0.045, f * 1.04);
+      if (h) setTimeout(() => this.tone(f * 1.5, 0.09, 'triangle', 0.038, f * 1.56), 24);
+    },
+    buy() { this.tone(660, 0.07, 'triangle', 0.07); setTimeout(() => this.tone(990, 0.12, 'sine', 0.08), 55); },
+    reroll() { this.tone(420, 0.08, 'square', 0.04, 720); },
+    wind() { this.tone(180, 0.45, 'sawtooth', 0.032, 330); },
+    crit() { this.tone(920, 0.09, 'triangle', 0.075, 1380); },
+    upgrade() { [440, 554, 659, 880].forEach((f, i) => setTimeout(() => this.tone(f, 0.18, 'triangle', 0.07), i * 80)); },
+    win() { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => this.tone(f, 0.28, 'triangle', 0.09), i * 110)); }
+  };
+
+  // ==================== 硬币与赌桌阶梯 ====================
+  // 所有硬币收益已按用户要求除二（铜板保持 ¥1）
+  const COIN_TYPES = [
+    { id: 'copper',    name: '铜板',   value: 1,    r: 19, c1: '#e49a58', c2: '#7a3f18', rim: '#f8c897', label: '铜', headsBonus: 0,    tier: 1, limit: 12, baseCost: 10,      costMul: 1.50 },
+    { id: 'iron',      name: '铁币',   value: 2,    r: 20, c1: '#aebbc8', c2: '#434f5b', rim: '#dbe4ec', label: '铁', headsBonus: 0,    tier: 1, limit: 10, baseCost: 28,      costMul: 1.72 },
+    { id: 'silver',    name: '银币',   value: 2,    r: 20, c1: '#f8fbff', c2: '#7f93a8', rim: '#ffffff', label: '银', headsBonus: 0.12, tier: 1, limit: 10, baseCost: 45,      costMul: 1.82, fastFactor: 0.85 },
+    { id: 'gold',      name: '金币',   value: 8,    r: 22, c1: '#ffe86b', c2: '#9a4706', rim: '#fef9c3', label: '金', headsBonus: 0.05, tier: 1, limit: 8,  baseCost: 480,     costMul: 2.2 },
+    { id: 'diamond',   name: '钻石币', value: 32,   r: 23, c1: '#8be0ff', c2: '#0369a1', rim: '#e0f2fe', label: '钻', headsBonus: 0.08, tier: 1, limit: 6,  baseCost: 3600,    costMul: 2.7 },
+    { id: 'jade',      name: '翡翠币', value: 128,  r: 24, c1: '#7ff2c2', c2: '#065f46', rim: '#d1fae5', label: '翡', headsBonus: 0.10, tier: 2, limit: 5,  baseCost: 28000,   costMul: 3.1 },
+    { id: 'amethyst',  name: '紫晶币', value: 512,  r: 25, c1: '#e4c4ff', c2: '#6b21a8', rim: '#f3e8ff', label: '紫', headsBonus: 0.12, tier: 2, limit: 4,  baseCost: 220000,  costMul: 3.5 },
+    { id: 'dragon',    name: '龙纹币', value: 2048, r: 26, c1: '#ffb0b0', c2: '#991b1b', rim: '#fde68a', label: '龙', headsBonus: 0.15, tier: 3, limit: 3,  baseCost: 1800000, costMul: 4.0 },
+    { id: 'starlight', name: '星耀币', value: 8192, r: 27, c1: '#fff3a1', c2: '#5b21b6', rim: '#ffffff', label: '星', headsBonus: 0.20, tier: 3, limit: 2,  baseCost: 15000000,costMul: 4.5 },
+  ];
+
+  // 资产每到一个阶级，赌桌变大并升级材质
+  const TABLE_LEVELS = [
+    { lv: 1, name: 'Lv.1 破旧小茶几', min: 0,        scale: 0.62, felt1: '#154735', felt2: '#0a261c', rim: '#9c7238' },
+    { lv: 2, name: 'Lv.2 街头折叠桌', min: 1500,     scale: 0.74, felt1: '#12503b', felt2: '#082a1f', rim: '#b8883e' },
+    { lv: 3, name: 'Lv.3 地下包厢桌', min: 60000,    scale: 0.85, felt1: '#0f5942', felt2: '#062c20', rim: '#d4a24c' },
+    { lv: 4, name: 'Lv.4 豪华贵宾厅', min: 2500000,  scale: 0.93, felt1: '#0c5f48', felt2: '#052a21', rim: '#f4c45d' },
+    { lv: 5, name: 'Lv.5 赌神总决赛', min: 60000000, scale: 1.00, felt1: '#106650', felt2: '#04251e', rim: '#fde68a' },
+  ];
+
+  const TIER_CONFIG = {
+    1: {
+      id: 1, name: '普通版', goal: 1e8, goalText: '1亿', maxCoinIdx: 4,
+      caps: { double:5, quad:5, heads_mult:3, air_time:3, cat:4, cat_speed:4, top:4, top_speed:4, fan:3, fan_speed:3, click_range:4, lucky_clover:5, golden_touch:4, combo:4, magnet:3, offline_bank:4 },
+      catSpdPct: 25, topSpdPct: 25, airCutPct: 18,
+      cardBaseGoal: 65, cardGoalMul: 3.5,
+    },
+    2: {
+      id: 2, name: '进阶版', goal: 1e9, goalText: '10亿', maxCoinIdx: 6,
+      caps: { double:8, quad:8, heads_mult:5, air_time:4, cat:6, cat_speed:6, top:6, top_speed:6, fan:4, fan_speed:4, click_range:5, lucky_clover:6, golden_touch:5, combo:5, magnet:4, offline_bank:5 },
+      catSpdPct: 30, topSpdPct: 30, airCutPct: 20,
+      cardBaseGoal: 65, cardGoalMul: 3.4,
+    },
+    3: {
+      id: 3, name: '赌神版', goal: 1e10, goalText: '100亿', maxCoinIdx: 8,
+      caps: { double:12, quad:12, heads_mult:8, air_time:5, cat:8, cat_speed:8, top:8, top_speed:8, fan:5, fan_speed:5, click_range:6, lucky_clover:8, golden_touch:6, combo:6, magnet:5, offline_bank:6 },
+      catSpdPct: 35, topSpdPct: 35, airCutPct: 20,
+      cardBaseGoal: 65, cardGoalMul: 3.3,
+    }
+  };
+
+  // 大幅提高道具价格与递增倍率（慢节奏、厚成长）
+  function getRelicDefs(tier) {
+    const cfg = TIER_CONFIG[tier];
+    return [
+      { id: 'click_range',  icon: '🖐️', name: '扩圈铁掌',   rarity: 'rare',   tag: '范围', cap: cfg.caps.click_range,  baseCost: 38,     costMul: 5.5,  endlessMul: 2.8, desc: '升级点击翻币范围，一次同时震翻更多硬币。' },
+      { id: 'fan',          icon: '🌀', name: '强力电风扇', rarity: 'epic',   tag: '定时', cap: cfg.caps.fan,          baseCost: 95,    costMul: 7.5,  endlessMul: 2.9, desc: '左侧安装复古铜风扇，每10秒吹翻25%硬币（每层+12%）。' },
+      { id: 'fan_speed',    icon: '🎛️', name: '变频马达',   rarity: 'common', tag: '风扇', cap: cfg.caps.fan_speed,    baseCost: 680,    costMul: 4.8,  endlessMul: 2.6, req: s => (s.relics.fan || 0) > 0, desc: '电风扇吹风间隔缩短 1.5 秒（最低 2.8 秒一次）。' },
+      { id: 'cat',          icon: '🐱', name: '自动捡币猫', rarity: 'epic',   tag: '自动', cap: cfg.caps.cat,          baseCost: 58,    costMul: 7.0,  endlessMul: 3.0, desc: '雇佣招财猫自动追币翻转（超过10只合并提速保持流畅）。' },
+      { id: 'cat_speed',    icon: '⚡', name: '猫薄荷疾走', rarity: 'common', tag: '猫咪', cap: cfg.caps.cat_speed,    baseCost: 340,    costMul: 4.6,  endlessMul: 2.5, req: s => (s.relics.cat || 0) > 0, desc: `招财猫移动与扑币速度 +${cfg.catSpdPct}%。` },
+      { id: 'top',          icon: '🪀', name: '旋风陀螺',   rarity: 'epic',   tag: '自动', cap: cfg.caps.top,          baseCost: 135,    costMul: 8.0,  endlessMul: 3.1, desc: '召唤合金陀螺反弹撞翻硬币（超过8个叠加狂暴光环）。' },
+      { id: 'top_speed',    icon: '🔥', name: '陀螺狂飙',   rarity: 'common', tag: '陀螺', cap: cfg.caps.top_speed,    baseCost: 420,    costMul: 4.8,  endlessMul: 2.5, req: s => (s.relics.top || 0) > 0, desc: `陀螺移动与撞击速度 +${cfg.topSpdPct}%。` },
+      { id: 'double',       icon: '✨', name: '倍增筹码',   rarity: 'rare',   tag: '倍率', cap: cfg.caps.double,       baseCost: 65,     costMul: 7.5,  endlessMul: 4.5, desc: '每次购买收益 ×1.5（四舍五入取整），可与四倍杠杆共存。' },
+      { id: 'quad',         icon: '💎', name: '四倍杠杆',   rarity: 'legend', tag: '核心', cap: cfg.caps.quad,         baseCost: 2400,   costMul: 12.0, endlessMul: 5.8, desc: '首购 ×4，之后每次再 ×2（4→8→16→32…），可与倍增筹码共存。' },
+      { id: 'heads_mult',   icon: '👑', name: '天命正面',   rarity: 'epic',   tag: '正面', cap: cfg.caps.heads_mult,   baseCost: 1200,   costMul: 11.5, endlessMul: 5.5, desc: '翻到正面时，所有增益叠完再额外 ×1.5！（反面原样）' },
+      { id: 'air_time',     icon: '💨', name: '疾风抛掷',   rarity: 'rare',   tag: '速度', cap: cfg.caps.air_time,     baseCost: 560,    costMul: 6.2,  endlessMul: 2.7, desc: `硬币空中翻转时间 -${cfg.airCutPct}%，结算更快。` },
+      { id: 'lucky_clover', icon: '🍀', name: '四叶老千',   rarity: 'rare',   tag: '概率', cap: cfg.caps.lucky_clover, baseCost: 620,    costMul: 5.2,  endlessMul: 2.5, desc: '翻出正面的基础概率 +8%（最高 95%）。' },
+      { id: 'golden_touch', icon: '🌟', name: '点石成金',   rarity: 'epic',   tag: '暴击', cap: cfg.caps.golden_touch, baseCost: 1500,   costMul: 7.5,  endlessMul: 3.0, desc: '每次翻币 +8% 概率触发金光暴击，直接 ×2（上限 50%）。' },
+      { id: 'combo',        icon: '🥁', name: '连击节拍器', rarity: 'rare',   tag: '连击', cap: cfg.caps.combo,        baseCost: 480,    costMul: 5.5,  endlessMul: 2.6, desc: '连续翻币积攒连击，最高额外 +40% 收益（可叠加）。' },
+      { id: 'magnet',       icon: '🧲', name: '聚宝磁铁',   rarity: 'common', tag: '增益', cap: cfg.caps.magnet,       baseCost: 850,    costMul: 6.5,  endlessMul: 2.8, desc: '硬币向桌心聚拢更易连翻，且全币价值 +20%。' },
+      { id: 'offline_bank', icon: '🏦', name: '地下利息',   rarity: 'rare',   tag: '挂机', cap: cfg.caps.offline_bank, baseCost: 1600,   costMul: 6.8,  endlessMul: 2.9, desc: '每 5 秒根据桌上总币值自动发放一笔分红筹码。' },
+    ];
+  }
+
+  function getItemCap(def) {
+    return state.endless ? Infinity : def.cap;
+  }
+
+  function getItemCost(def, count) {
+    if (count < def.cap) {
+      return Math.ceil(def.baseCost * Math.pow(def.costMul, count));
+    }
+    // 无尽模式超出原上限后成倍翻涨
+    const baseAtCap = def.baseCost * Math.pow(def.costMul, def.cap);
+    return Math.ceil(baseAtCap * Math.pow(def.endlessMul || 2.8, count - def.cap + 1));
+  }
+
+  function getCoinLimit(coinDef) {
+    return state.endless ? Infinity : coinDef.limit;
+  }
+
+  function getCoinCost(coinDef, boughtCount) {
+    if (boughtCount < coinDef.limit) {
+      return Math.ceil(coinDef.baseCost * Math.pow(coinDef.costMul, boughtCount));
+    }
+    const baseAtLim = coinDef.baseCost * Math.pow(coinDef.costMul, coinDef.limit);
+    return Math.ceil(baseAtLim * Math.pow(2.45, boughtCount - coinDef.limit + 1));
+  }
+
+  // ==================== 存档管理 ====================
+  function loadAllSaves() {
+    try { const arr = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); return Array.isArray(arr) ? arr : []; }
+    catch (e) { return []; }
+  }
+  function saveAllSaves(arr) {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(arr.slice(0, MAX_SAVES))); return true; }
+    catch (e) { return false; }
+  }
+  function loadMeta() {
+    try { return JSON.parse(localStorage.getItem(META_KEY) || '{}'); }
+    catch (e) { return {}; }
+  }
+  function saveMeta(m) {
+    try { localStorage.setItem(META_KEY, JSON.stringify(m)); } catch (e) {}
+  }
+
+  // ==================== 游戏状态 ====================
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  let W = 600, H = 400, DPR = 1;
+  let feltPattern = null;
+
+  const state = {
+    inGame: false,
+    won: false,
+    endless: false,
+    saveId: null,
+    saveName: '未命名存档',
+    tier: 1,
+    money: 0,
+    totalEarned: 0,
+    totalFlips: 0,
+    rerollCards: 1,
+    rerollBuyCount: 0,
+    nextCardAt: 120,
+    relics: {},
+    coinCounts: {},   // {copper: 1, ...}
+    shopOffers: [],   // [{id}] — 买满上限才会显示售罄
+    coins: [],        // 物理渲染硬币（带 stack 合并无尽模式）
+    cats: [],
+    tops: [],
+    tableLv: 1,
+    curTableScale: 0.62,
+    fanTimer: 0,
+    fanSpin: 0,
+    windGusts: [],
+    bankTimer: 0,
+    combo: 0,
+    comboTimer: 0,
+    floats: [],
+    particles: [],
+    ripples: [],
+    shake: 0,
+    recentEarnings: [],
+    lastTime: 0,
+    hudTimer: 0,
+    autoSaveTimer: 0,
+    lastBossTier: -1,
+    rafId: null,
+  };
+
+  let pendingNewTier = 1, renameTargetId = null, deleteTargetId = null;
+  const $ = id => document.getElementById(id);
+  const toastEl = $('toast');
+
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => toastEl.classList.remove('show'), 2200);
+  }
+
+  // ==================== 数值计算 ====================
+  function getBaseMultiplier() {
+    const d = state.relics.double || 0;
+    const q = state.relics.quad || 0;
+    // 倍增筹码：每层 ×1.5，四舍五入取整
+    const dMult = d === 0 ? 1 : Math.max(1, Math.round(Math.pow(1.5, d)));
+    // 四倍杠杆：1层=4倍, 2层=8倍, 3层=16倍, 4层=32倍...
+    const qMult = q === 0 ? 1 : 4 * Math.pow(2, q - 1);
+    const m = 1 + (state.relics.magnet || 0) * 0.15;
+    return dMult * qMult * m;
+  }
+  function getHeadsMultiplier() { return Math.pow(1.5, state.relics.heads_mult || 0); }
+  function getComboMaxBonus() { return (state.relics.combo || 0) * 0.4; }
+  function getComboMult() { return (state.relics.combo || 0) <= 0 ? 1 : 1 + Math.min(getComboMaxBonus(), state.combo * 0.04); }
+  function getCritChance() { return clamp((state.relics.golden_touch || 0) * 0.08, 0, 0.5); }
+  function getHeadsChance(def) { return clamp(0.5 + (def.headsBonus || 0) + (state.relics.lucky_clover || 0) * 0.08, 0.5, 0.95); }
+  function getAirDuration(def) {
+    const cfg = TIER_CONFIG[state.tier];
+    return Math.max(0.16, 0.72 * Math.pow(1 - cfg.airCutPct / 100, state.relics.air_time || 0) * (def.fastFactor || 1));
+  }
+  function getClickRadius() {
+    const l = state.relics.click_range || 0;
+    return l === 0 ? 0 : 46 + (l - 1) * 34;
+  }
+  function getFanInterval() { return Math.max(2.8, 10 - (state.relics.fan_speed || 0) * 1.5); }
+  function getFanRatio() { return clamp(0.25 + Math.max(0, (state.relics.fan || 0) - 1) * 0.12, 0.25, 0.95); }
+  function getCatSpeed() {
+    const cfg = TIER_CONFIG[state.tier];
+    const extraCatBoost = 1 + Math.max(0, (state.relics.cat || 0) - MAX_PHYS_CATS) * 0.25;
+    return 140 * Math.pow(1 + cfg.catSpdPct / 100, state.relics.cat_speed || 0) * extraCatBoost;
+  }
+  function getTopSpeed() {
+    const cfg = TIER_CONFIG[state.tier];
+    const extraTopBoost = 1 + Math.max(0, (state.relics.top || 0) - MAX_PHYS_TOPS) * 0.22;
+    return 172 * Math.pow(1 + cfg.topSpdPct / 100, state.relics.top_speed || 0) * extraTopBoost;
+  }
+  function getRerollBuyCost() {
+    return Math.ceil(45 * Math.pow(2.6, state.rerollBuyCount) + state.totalEarned * 0.02);
+  }
+
+  function getTableBounds() {
+    const s = state.curTableScale;
+    const tw = Math.max(220, (W - 24) * s);
+    const th = Math.max(150, (H - 58) * s);
+    const tx = (W - tw) * 0.5;
+    const ty = 44 + ((H - 58) - th) * 0.5;
+    return { x: tx, y: ty, w: tw, h: th };
+  }
+
+  function getCurrentTableLevelDef() {
+    let lv = TABLE_LEVELS[0];
+    for (const def of TABLE_LEVELS) {
+      if (state.totalEarned >= def.min) lv = def;
+    }
+    return lv;
+  }
+
+  // ==================== 画布与纹理 ====================
+  function makeFeltPattern() {
+    const p = document.createElement('canvas');
+    p.width = 64; p.height = 64;
+    const pctx = p.getContext('2d');
+    for (let i = 0; i < 160; i++) {
+      pctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.025)' : 'rgba(0,0,0,0.05)';
+      pctx.fillRect(Math.random() * 64, Math.random() * 64, 1.5, 1.5);
+    }
+    feltPattern = ctx.createPattern(p, 'repeat');
+  }
+
+  function resize() {
+    const r = $('tableWrap').getBoundingClientRect();
+    W = Math.max(240, r.width);
+    H = Math.max(180, r.height);
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(W * DPR);
+    canvas.height = Math.floor(H * DPR);
+    canvas.style.width = W + 'px';
+    canvas.style.height = H + 'px';
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    if (!feltPattern) makeFeltPattern();
+  }
+
+  // ==================== 物理硬币生成与无尽合并（保流畅60FPS） ====================
+  function rebuildPhysicalCoins() {
+    state.coins = [];
+    const tb = getTableBounds();
+    const totalOwned = Object.values(state.coinCounts).reduce((a, b) => a + b, 0);
+    const mergeRatio = totalOwned > MAX_PHYS_COINS ? totalOwned / MAX_PHYS_COINS : 1;
+
+    COIN_TYPES.forEach((def, idx) => {
+      let n = state.coinCounts[def.id] || 0;
+      if (n <= 0) return;
+      const physCount = mergeRatio > 1 ? Math.max(1, Math.round(n / mergeRatio)) : n;
+      const baseStack = Math.floor(n / physCount);
+      let rem = n - baseStack * physCount;
+      for (let i = 0; i < physCount; i++) {
+        const st = baseStack + (rem > 0 ? 1 : 0);
+        if (rem > 0) rem--;
+        state.coins.push({
+          typeIdx: idx,
+          stack: st,
+          x: rand(tb.x + 36, Math.max(tb.x + 40, tb.x + tb.w - 30)),
+          y: rand(tb.y + 30, Math.max(tb.y + 34, tb.y + tb.h - 30)),
+          vx: rand(-15, 15), vy: rand(-15, 15),
+          flipping: false, flipT: 0, flipDur: 0.72, spinRate: 14,
+          result: 'heads', cooldown: 0, pulse: 0.35,
+        });
+      }
+    });
+  }
+
+  function addCoinSmart(typeIdx) {
+    const def = COIN_TYPES[typeIdx];
+    state.coinCounts[def.id] = (state.coinCounts[def.id] || 0) + 1;
+
+    if (state.coins.length >= MAX_PHYS_COINS) {
+      // 合并到同阶硬币 stack，保持流畅不卡顿
+      const same = state.coins.find(c => c.typeIdx === typeIdx);
+      if (same) { same.stack = (same.stack || 1) + 1; same.pulse = 1; return; }
+      // 若还没有该阶物理硬币，则压缩数量最多的那一阶
+      const largest = [...state.coins].sort((a, b) => (state.coinCounts[COIN_TYPES[b.typeIdx].id] || 0) - (state.coinCounts[COIN_TYPES[a.typeIdx].id] || 0))[0];
+      if (largest) {
+        largest.typeIdx = typeIdx;
+        largest.stack = 1;
+        largest.pulse = 1;
+        return;
+      }
+    }
+
+    const tb = getTableBounds();
+    const lp = (state.relics.fan || 0) > 0 ? 48 : 26;
+    state.coins.push({
+      typeIdx, stack: 1,
+      x: rand(tb.x + lp, Math.max(tb.x + lp + 8, tb.x + tb.w - 28)),
+      y: rand(tb.y + 28, Math.max(tb.y + 36, tb.y + tb.h - 28)),
+      vx: rand(-18, 18), vy: rand(-18, 18),
+      flipping: false, flipT: 0, flipDur: 0.72, spinRate: 14,
+      result: 'heads', cooldown: 0, pulse: 0.7,
+    });
+  }
+
+  function syncAutoEntities() {
+    const tb = getTableBounds();
+    const wantCats = Math.min(MAX_PHYS_CATS, state.relics.cat || 0);
+    const catPalettes = [
+      { body: '#f5b041', stripe: '#b96912', ear: '#fda4af' },
+      { body: '#f8fafc', stripe: '#e67e22', ear: '#fda4af' },
+      { body: '#94a3b8', stripe: '#475569', ear: '#f9a8d4' },
+      { body: '#fde68a', stripe: '#d97706', ear: '#fecdd3' },
+      { body: '#f472b6', stripe: '#be185d', ear: '#fce7f3' },
+    ];
+    while (state.cats.length < wantCats) {
+      state.cats.push({
+        x: rand(tb.x + 44, Math.max(tb.x + 48, tb.x + tb.w - 30)),
+        y: rand(tb.y + 34, Math.max(tb.y + 38, tb.y + tb.h - 30)),
+        facing: 1, pawAnim: 0, bob: rand(0, 6.28),
+        pal: catPalettes[state.cats.length % catPalettes.length],
+      });
+    }
+    const wantTops = Math.min(MAX_PHYS_TOPS, state.relics.top || 0);
+    while (state.tops.length < wantTops) {
+      const ang = rand(0, Math.PI * 2);
+      const spd = getTopSpeed();
+      state.tops.push({
+        x: rand(tb.x + 44, Math.max(tb.x + 48, tb.x + tb.w - 30)),
+        y: rand(tb.y + 34, Math.max(tb.y + 38, tb.y + tb.h - 30)),
+        vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
+        spin: 0, trail: [], hue: (state.tops.length * 64 + 38) % 360,
+      });
+    }
+  }
+
+  function addParticles(x, y, color, count = 6, spd = 105) {
+    if (state.particles.length > 150) return;
+    for (let i = 0; i < count; i++) {
+      const a = rand(0, Math.PI * 2), s = rand(spd * 0.35, spd);
+      state.particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: rand(0.24, 0.45), maxLife: 0.45, r: rand(1.8, 3.8), color });
+    }
+  }
+
+  function addFloat(x, y, text, color, scale = 1) {
+    const cap = W < 500 ? 8 : 12;
+    if (state.floats.length >= cap) state.floats.shift();
+    state.floats.push({ x: x + rand(-10, 10), y, vy: -46, text, color, life: 0.58, maxLife: 0.58, scale: Math.min(1.12, scale) });
+  }
+
+  // ==================== 翻币逻辑 ====================
+  function flipCoin(coin, source = 'manual') {
+    if (coin.flipping || coin.cooldown > 0) return false;
+    const def = COIN_TYPES[coin.typeIdx];
+    coin.flipping = true;
+    coin.flipT = 0;
+    coin.flipDur = getAirDuration(def);
+    coin.result = Math.random() < getHeadsChance(def) ? 'heads' : 'tails';
+    coin.spinRate = (Math.PI * 2 * (3 + Math.floor(rand(0, 2)))) / coin.flipDur;
+    coin.vx += rand(-20, 20);
+    coin.vy += rand(-20, 20);
+    state.totalFlips += (coin.stack || 1);
+    if (source === 'manual') Sound.flip(coin.typeIdx);
+    addParticles(coin.x, coin.y, def.rim, source === 'manual' ? 5 : 2, 68);
+    return true;
+  }
+
+  function finishCoinFlip(coin) {
+    coin.flipping = false;
+    coin.cooldown = 0.06;
+    coin.pulse = 1;
+    const def = COIN_TYPES[coin.typeIdx];
+    const isHeads = coin.result === 'heads';
+    const isCrit = Math.random() < getCritChance();
+    if ((state.relics.combo || 0) > 0) { state.combo = Math.min(20, state.combo + 1); state.comboTimer = 2.6; }
+
+    const gain = def.value
+      * (coin.stack || 1)
+      * getBaseMultiplier()
+      * (isHeads ? getHeadsMultiplier() : 1)
+      * getComboMult()
+      * (isCrit ? 2 : 1);
+
+    state.money += gain;
+    state.totalEarned += gain;
+    state.recentEarnings.push({ t: performance.now(), v: gain });
+
+    let text = `+${fmtMoney(gain)}`;
+    let color = coin.typeIdx >= 4 ? '#fde68a' : '#6ee7b7';
+    let scale = 1;
+    if (isCrit) { text = `暴击! +${fmtMoney(gain)}`; color = '#fbbf24'; scale = 1.25; Sound.crit(); state.shake = Math.min(5, state.shake + 2); }
+    else if (isHeads && (state.relics.heads_mult || 0) > 0) { text = `正面+${fmtMoney(gain)}`; color = '#38bdf8'; scale = 1.1; }
+    addFloat(coin.x, coin.y - def.r - 4, text, color, scale);
+    addParticles(coin.x, coin.y, isCrit ? '#fef08a' : def.rim, isCrit ? 10 : 4, 100);
+    if (Math.random() < 0.4) Sound.land(coin.typeIdx, isHeads);
+    checkMilestones();
+    updateBossBanter();
+  }
+
+  function triggerFanGust() {
+    if ((state.relics.fan || 0) <= 0) return;
+    Sound.wind();
+    const tb = getTableBounds();
+    const pool = state.coins.filter(c => !c.flipping).sort(() => Math.random() - 0.5);
+    const targetCount = Math.max(1, Math.round(state.coins.length * getFanRatio()));
+    let blown = 0;
+    for (const c of pool) {
+      if (blown >= targetCount) break;
+      if (flipCoin(c, 'fan')) { c.vx += rand(85, 155); c.vy += rand(-26, 26); blown++; }
+    }
+    for (let i = 0; i < 12; i++) {
+      state.windGusts.push({
+        x: tb.x + 26, y: rand(tb.y + 18, tb.y + tb.h - 18),
+        len: rand(65, 135), spd: rand(340, 520), life: rand(0.45, 0.8), maxLife: 0.8,
+      });
+    }
+    if (blown > 0) addFloat(tb.x + 70, tb.y + tb.h * 0.5, `强风翻起 ${blown} 枚！`, '#7dd3fc', 1.08);
+  }
+
+  function checkMilestones() {
+    const cfg = TIER_CONFIG[state.tier];
+    // 赌桌扩建检查
+    const lvDef = getCurrentTableLevelDef();
+    if (lvDef.lv > state.tableLv) {
+      state.tableLv = lvDef.lv;
+      Sound.upgrade();
+      showToast(`🪑 资产跃升！赌桌升级为【${lvDef.name}】！`);
+    }
+
+    // 金额达标赠送换道具卡
+    while (state.totalEarned >= state.nextCardAt) {
+      state.rerollCards++;
+      state.nextCardAt = Math.ceil(state.nextCardAt * cfg.cardGoalMul);
+      showToast('🎫 达标奖励：获得 1 张【换道具卡】！');
+      Sound.buy();
+    }
+
+    // 胜利判定
+    if (!state.won && !state.endless && state.money >= cfg.goal) {
+      state.won = true;
+      Sound.win();
+      persistCurrentSave(true);
+      $('winMoney').textContent = fmtMoney(state.money);
+      $('winFlips').textContent = state.totalFlips.toLocaleString('zh-CN');
+      $('winMult').textContent = fmtMult(getBaseMultiplier());
+      $('winSubtitle').textContent = `你在【${cfg.name} · ${state.saveName}】还清了 ¥${cfg.goalText}！`;
+      $('winOverlay').classList.remove('hidden');
+    }
+  }
+
+  function updateBossBanter() {
+    const ratio = state.money / TIER_CONFIG[state.tier].goal;
+    let t = 0, line = '🧔‍♂️ 赌场老板：“就给你一枚破铜板，慢慢给我翻！”';
+    if (state.endless) { t = 6; line = '🧔‍♂️ 赌场老板（彻底摆烂）：“无尽模式…你爱翻多少翻多少吧！”'; }
+    else if (state.won) { t = 5; line = '🧔‍♂️ 赌场老板（跪地）：“大哥别翻了！这店送你了！”'; }
+    else if (ratio >= 0.7) { t = 4; line = '🧔‍♂️ 赌场老板（擦汗）：“这桌子越换越大，我快赔光了！”'; }
+    else if (ratio >= 0.25) { t = 3; line = '🧔‍♂️ 赌场老板（拍桌）：“谁让你买那么多钻石币和猫的？！”'; }
+    else if (state.totalEarned >= 500) { t = 2; line = '🧔‍♂️ 赌场老板：“哟，还真让你翻出点本钱了？”'; }
+    else if (state.totalFlips >= 12) { t = 1; line = '🧔‍♂️ 赌场老板：“先去【硬币铺】买枚铁币，铜板翻到明年？”'; }
+    if (t !== state.lastBossTier) { state.lastBossTier = t; $('bossBanner').textContent = line; }
+  }
+
+  // ==================== 道具商店（买满上限才售罄！） ====================
+  function rollShopOffers(isInitial = false) {
+    const defs = getRelicDefs(state.tier);
+    const eligible = defs.filter(d => {
+      const cnt = state.relics[d.id] || 0;
+      if (cnt >= getItemCap(d)) return false;
+      if (d.req && !d.req(state)) return false;
+      return true;
+    });
+    const pool = [...eligible], picked = [];
+    // 首轮开局必出【自动捡币猫】，搭配双倍/扩圈/电风扇，前期不再坐牢！
+    if (isInitial) {
+      for (const gid of ['cat', 'double', 'click_range', 'fan']) {
+        const gi = pool.findIndex(d => d.id === gid);
+        if (gi >= 0) picked.push({ id: pool.splice(gi, 1)[0].id });
+      }
+      state.shopOffers = picked;
+      return;
+    }
+    const count = Math.min(4, pool.length);
+    while (picked.length < count) {
+      const autoHeavy = ((state.relics.cat || 0) + (state.relics.top || 0) + (state.relics.fan || 0)) >= 2 || state.totalEarned >= 5000;
+      const weights = pool.map(d => {
+        if (d.id === 'fan' && !(state.relics.fan)) return 2.0;
+        if (d.id === 'cat' && !(state.relics.cat)) return 2.1;
+        if (d.id === 'double' && !(state.relics.double)) return 2.0;
+        if (d.id === 'click_range') {
+          if (autoHeavy) return 0.12; // 后期自动翻币成型，大幅降低纯手动扩圈权重
+          return !(state.relics.click_range) ? 1.6 : 0.8;
+        }
+        if (autoHeavy && ['cat', 'cat_speed', 'top', 'top_speed', 'fan', 'fan_speed', 'double', 'quad', 'heads_mult', 'air_time', 'offline_bank'].includes(d.id)) {
+          return 1.55;
+        }
+        return 1.0;
+      });
+      const sum = weights.reduce((a, b) => a + b, 0);
+      let r = Math.random() * sum, idx = 0;
+      for (let i = 0; i < pool.length; i++) { r -= weights[i]; if (r <= 0) { idx = i; break; } }
+      picked.push({ id: pool.splice(idx, 1)[0].id });
+    }
+    state.shopOffers = picked;
+  }
+
+  function buyShopOffer(slotIdx) {
+    const offer = state.shopOffers[slotIdx];
+    if (!offer) return;
+    const def = getRelicDefs(state.tier).find(d => d.id === offer.id);
+    if (!def) return;
+    const cnt = state.relics[def.id] || 0;
+    const cap = getItemCap(def);
+    if (cnt >= cap) return;
+    const cost = getItemCost(def, cnt);
+    if (state.money < cost) { showToast('筹码不够，继续抛硬币吧！'); return; }
+
+    state.money -= cost;
+    state.relics[def.id] = cnt + 1;
+    Sound.buy();
+    if (def.id === 'cat' || def.id === 'top') syncAutoEntities();
+    if (def.id === 'fan' && state.relics.fan === 1) {
+      state.fanTimer = getFanInterval() - 1.5;
+      showToast('🌀 复古铜风扇已安装！每 10 秒自动吹翻硬币！');
+    } else {
+      showToast(`购入 ${def.icon} ${def.name} (${state.relics[def.id]}${state.endless ? '' : '/' + cap})`);
+    }
+    renderShop();
+    renderOwned();
+    updateHud();
+    persistCurrentSave(true);
+  }
+
+  function buyCoinFromShop(idx) {
+    const def = COIN_TYPES[idx];
+    if (!def || def.tier > state.tier) return;
+    const cnt = state.coinCounts[def.id] || 0;
+    const lim = getCoinLimit(def);
+    if (cnt >= lim) return;
+    const cost = getCoinCost(def, cnt);
+    if (state.money < cost) { showToast(`筹码不足，买【${def.name}】需要 ${fmtMoney(cost)}`); return; }
+    state.money -= cost;
+    addCoinSmart(idx);
+    Sound.buy();
+    showToast(`🪙 购入【${def.name}】(${state.coinCounts[def.id]}${state.endless ? '' : '/' + lim})`);
+    renderCoinShop();
+    renderOwned();
+    updateHud();
+    persistCurrentSave(true);
+  }
+
+  function useRerollCard() {
+    if (state.rerollCards <= 0) { showToast('换道具卡不足，可单独购买或达标获取！'); return; }
+    state.rerollCards--;
+    rollShopOffers();
+    Sound.reroll();
+    showToast('🔄 黑市货架已刷新！');
+    renderShop();
+    updateHud();
+    persistCurrentSave(true);
+  }
+
+  function buyRerollCard() {
+    const cost = getRerollBuyCost();
+    if (state.money < cost) { showToast(`筹码不足，需要 ${fmtMoney(cost)}`); return; }
+    state.money -= cost;
+    state.rerollBuyCount++;
+    state.rerollCards++;
+    Sound.buy();
+    showToast('🎫 购入 1 张【换道具卡】！');
+    renderShop();
+    updateHud();
+    persistCurrentSave(true);
+  }
+
+  // ==================== 面板渲染 ====================
+  function renderShop() {
+    const defs = getRelicDefs(state.tier);
+    $('rerollCount').textContent = state.rerollCards;
+    $('useRerollBtn').disabled = state.rerollCards <= 0;
+    const bc = getRerollBuyCost();
+    $('buyRerollBtn').textContent = `买卡 ${fmtMoney(bc)}`;
+    $('buyRerollBtn').disabled = state.money < bc;
+
+    const list = $('shopList');
+    list.innerHTML = '';
+    if (state.shopOffers.length === 0) {
+      list.innerHTML = '<div class="empty-state">当前道具已达上限！点击上方「换一批」或进入无尽模式解除上限。</div>';
+      return;
+    }
+    state.shopOffers.forEach((offer, idx) => {
+      const def = defs.find(d => d.id === offer.id);
+      if (!def) return;
+      const cnt = state.relics[def.id] || 0;
+      const cap = getItemCap(def);
+      const isSoldOut = cnt >= cap; // 仅买满上限才显示已售罄！
+      const cost = getItemCost(def, cnt);
+      const canBuy = !isSoldOut && state.money >= cost;
+
+      const card = document.createElement('div');
+      card.className = `shop-card rarity-${def.rarity} ${isSoldOut ? 'sold' : ''}`;
+      card.innerHTML = `
+        <div style="display:flex;align-items:center;gap:8px;flex:1;min-width:0;">
+          <div class="shop-icon">${def.icon}</div>
+          <div class="shop-body">
+            <div class="shop-name-row">
+              <span class="shop-name">${def.name}</span>
+              <span class="shop-tag">${def.tag}</span>
+            </div>
+            <div class="shop-desc">${def.desc}</div>
+            <div class="shop-meta">${cnt} / ${state.endless ? '∞' : cap}</div>
+          </div>
+        </div>
+        <button class="shop-buy-btn" ${canBuy ? '' : 'disabled'}>
+          ${isSoldOut ? '已售罄' : fmtMoney(cost)}
+        </button>
+      `;
+      card.querySelector('.shop-buy-btn').addEventListener('click', () => buyShopOffer(idx));
+      list.appendChild(card);
+    });
+  }
+
+  function renderCoinShop() {
+    const list = $('coinShopList');
+    list.innerHTML = '';
+    COIN_TYPES.forEach((def, idx) => {
+      if (def.tier > state.tier) return;
+      const cnt = state.coinCounts[def.id] || 0;
+      const lim = getCoinLimit(def);
+      const isSold = cnt >= lim;
+      const cost = getCoinCost(def, cnt);
+      const canBuy = !isSold && state.money >= cost;
+
+      const card = document.createElement('div');
+      card.className = `shop-card ${idx >= 5 ? 'rarity-legend' : idx >= 3 ? 'rarity-rare' : ''} ${isSold ? 'sold' : ''}`;
+      card.innerHTML = `
+        <div style="display:flex;align-items:center;gap:8px;flex:1;min-width:0;">
+          <div class="shop-icon">
+            <div class="coin-swatch" style="background:radial-gradient(circle at 30% 30%, ${def.c1}, ${def.c2});border-color:${def.rim};color:${(idx===2||idx===4)?'#0f172a':'#fff'}">${def.label}</div>
+          </div>
+          <div class="shop-body">
+            <div class="shop-name-row">
+              <span class="shop-name">${def.name}</span>
+              <span class="shop-tag">单翻 ${fmtMoney(def.value)}</span>
+            </div>
+            <div class="shop-desc">${def.headsBonus ? `正面概率 +${Math.round(def.headsBonus * 100)}%` : '基础硬币'} · ${def.fastFactor ? '翻转更快' : '标准重量'}</div>
+            <div class="shop-meta">已拥 ${cnt} / ${state.endless ? '∞' : lim}</div>
+          </div>
+        </div>
+        <button class="shop-buy-btn" ${canBuy ? '' : 'disabled'}>
+          ${isSold ? '已限购' : fmtMoney(cost)}
+        </button>
+      `;
+      card.querySelector('.shop-buy-btn').addEventListener('click', () => buyCoinFromShop(idx));
+      list.appendChild(card);
+    });
+  }
+
+  function renderOwned() {
+    const defs = getRelicDefs(state.tier);
+    const owned = defs.filter(d => (state.relics[d.id] || 0) > 0);
+    const totalCoins = Object.values(state.coinCounts).reduce((a, b) => a + b, 0);
+    const baseTableVal = COIN_TYPES.reduce((sum, def) => sum + (state.coinCounts[def.id] || 0) * def.value, 0);
+    const lvDef = getCurrentTableLevelDef();
+
+    let html = `
+      <div class="summary-box">
+        <strong>📊 对局统计 (${state.endless ? '无尽模式' : TIER_CONFIG[state.tier].name})</strong><br>
+        赌桌等级：${lvDef.name}<br>
+        硬币总数：${totalCoins} 枚（渲染 ${state.coins.length} 枚，基础总值 ${fmtMoney(baseTableVal)}）<br>
+        点击范围：${(state.relics.click_range || 0) === 0 ? '单翻 1 枚' : `半径 ${getClickRadius()}px`}<br>
+        电风扇：${(state.relics.fan || 0) > 0 ? `每 ${getFanInterval().toFixed(1)}s 吹翻 ${Math.round(getFanRatio() * 100)}%` : '未安装'}<br>
+        暴击：${Math.round(getCritChance() * 100)}% (×2) · 累计翻币：${state.totalFlips.toLocaleString('zh-CN')}
+      </div>
+    `;
+    if (owned.length === 0) {
+      html += '<div class="empty-state">尚未购买道具，先去【硬币铺】和【黑市道具】逛逛吧！</div>';
+    } else {
+      html += '<div class="owned-grid">';
+      owned.forEach(d => {
+        html += `<div class="owned-item"><span class="o-icon">${d.icon}</span><div class="o-info"><div class="o-name">${d.name}</div><div class="o-cnt">${state.relics[d.id]} / ${state.endless ? '∞' : d.cap}</div></div></div>`;
+      });
+      html += '</div>';
+    }
+    $('ownedList').innerHTML = html;
+  }
+
+  function updateHud() {
+    const cfg = TIER_CONFIG[state.tier];
+    $('saveNameTag').textContent = state.saveName;
+    $('tierTag').textContent = `[${cfg.name}]`;
+    $('endlessBadge').classList.toggle('hidden', !state.endless);
+    $('moneyDisplay').textContent = fmtMoney(state.money);
+
+    if (state.endless) {
+      $('debtLabel').textContent = '无尽累计';
+      $('debtText').textContent = fmtMoney(state.totalEarned);
+      $('debtBar').style.width = '100%';
+    } else {
+      $('debtLabel').textContent = '还债';
+      const pct = clamp((state.money / cfg.goal) * 100, 0, 100);
+      $('debtText').textContent = `${fmtMoney(state.money)} / ¥${cfg.goalText} (${pct.toFixed(pct < 1 ? 2 : 1)}%)`;
+      $('debtBar').style.width = pct + '%';
+    }
+
+    const cpct = clamp((state.totalEarned / state.nextCardAt) * 100, 0, 100);
+    $('cardMilestoneText').textContent = `${fmtMoney(state.totalEarned)} / ${fmtMoney(state.nextCardAt)}`;
+    $('cardMilestoneBar').style.width = cpct + '%';
+    $('multDisplay').textContent = fmtMult(getBaseMultiplier());
+    const hCh = Math.round(clamp(0.5 + (state.relics.lucky_clover || 0) * 0.08, 0.5, 0.95) * 100);
+    $('headsDisplay').textContent = `×${getHeadsMultiplier().toFixed(getHeadsMultiplier() === 1 ? 1 : 2)} (${hCh}%)`;
+
+    const now = performance.now();
+    state.recentEarnings = state.recentEarnings.filter(e => now - e.t <= 4000);
+    $('epsDisplay').textContent = fmtMoney(state.recentEarnings.reduce((a, b) => a + b.v, 0) / 4) + '/s';
+    $('autoDisplay').textContent = `${state.relics.cat || 0}/${state.relics.top || 0}/${state.relics.fan || 0}`;
+    $('tableTierPill').textContent = getCurrentTableLevelDef().name;
+
+    const comboEl = $('comboBadge');
+    if ((state.relics.combo || 0) > 0 && state.combo > 0) {
+      comboEl.textContent = `🔥 连击 ${state.combo} (×${getComboMult().toFixed(2)})`;
+      comboEl.classList.add('active');
+    } else comboEl.classList.remove('active');
+
+    // 刷新按钮启用态
+    const defs = getRelicDefs(state.tier);
+    const shopBtns = $('shopList').querySelectorAll('.shop-buy-btn');
+    state.shopOffers.forEach((o, i) => {
+      const btn = shopBtns[i]; if (!btn) return;
+      const d = defs.find(x => x.id === o.id); if (!d) return;
+      const cnt = state.relics[d.id] || 0;
+      const cap = getItemCap(d);
+      btn.disabled = cnt >= cap || state.money < getItemCost(d, cnt);
+    });
+    const coinBtns = $('coinShopList').querySelectorAll('.shop-buy-btn');
+    const visCoins = COIN_TYPES.filter(c => c.tier <= state.tier);
+    visCoins.forEach((d, i) => {
+      const btn = coinBtns[i]; if (!btn) return;
+      const cnt = state.coinCounts[d.id] || 0;
+      btn.disabled = cnt >= getCoinLimit(d) || state.money < getCoinCost(d, cnt);
+    });
+    const bc = getRerollBuyCost();
+    $('buyRerollBtn').textContent = `买卡 ${fmtMoney(bc)}`;
+    $('buyRerollBtn').disabled = state.money < bc;
+  }
+
+  // ==================== 存档读写 ====================
+  function serializeState() {
+    return {
+      id: state.saveId, name: state.saveName, tier: state.tier,
+      money: state.money, totalEarned: state.totalEarned, totalFlips: state.totalFlips,
+      rerollCards: state.rerollCards, rerollBuyCount: state.rerollBuyCount, nextCardAt: state.nextCardAt,
+      won: state.won, endless: state.endless,
+      relics: { ...state.relics },
+      coinCounts: { ...state.coinCounts },
+      shopOffers: state.shopOffers.map(o => ({ id: o.id })),
+      updatedAt: Date.now(),
+    };
+  }
+
+  function persistCurrentSave(silent = true) {
+    if (!state.saveId) return;
+    const saves = loadAllSaves();
+    const data = serializeState();
+    const idx = saves.findIndex(s => s.id === state.saveId);
+    if (idx >= 0) saves[idx] = data; else saves.unshift(data);
+    if (saveAllSaves(saves)) {
+      const m = loadMeta(); m.lastSaveId = state.saveId; saveMeta(m);
+      if (!silent) showToast('💾 存档已保存！');
+    }
+  }
+
+  function loadSaveIntoGame(s) {
+    Sound.init();
+    const cfg = TIER_CONFIG[s.tier] || TIER_CONFIG[1];
+    state.inGame = true;
+    state.won = !!s.won;
+    state.endless = !!s.endless;
+    state.saveId = s.id;
+    state.saveName = s.name || '未命名存档';
+    state.tier = cfg.id;
+    state.money = Number(s.money) || 0;
+    state.totalEarned = Number(s.totalEarned) || 0;
+    state.totalFlips = Number(s.totalFlips) || 0;
+    state.rerollCards = typeof s.rerollCards === 'number' ? s.rerollCards : 1;
+    state.rerollBuyCount = Number(s.rerollBuyCount) || 0;
+    state.nextCardAt = Number(s.nextCardAt) || cfg.cardBaseGoal;
+    state.relics = { ...(s.relics || {}) };
+    state.coinCounts = s.coinCounts ? { ...s.coinCounts } : { copper: 1 };
+    state.cats = []; state.tops = []; state.floats = []; state.particles = []; state.ripples = []; state.windGusts = [];
+    state.recentEarnings = []; state.combo = 0; state.comboTimer = 0; state.fanTimer = 0; state.bankTimer = 0; state.lastBossTier = -1;
+
+    const lvDef = getCurrentTableLevelDef();
+    state.tableLv = lvDef.lv;
+    state.curTableScale = lvDef.scale;
+
+    resize();
+    rebuildPhysicalCoins();
+    syncAutoEntities();
+    state.shopOffers = Array.isArray(s.shopOffers) && s.shopOffers.length > 0 ? s.shopOffers.map(o => ({ id: o.id })) : [];
+    if (state.shopOffers.length === 0) rollShopOffers(state.totalFlips === 0 && Object.keys(state.relics).length === 0);
+
+    const m = loadMeta(); m.lastSaveId = state.saveId; saveMeta(m);
+    $('mainMenuOverlay').classList.add('hidden');
+    $('newSaveOverlay').classList.add('hidden');
+    $('winOverlay').classList.add('hidden');
+    $('resumeCurrentBtn').classList.remove('hidden');
+
+    renderShop();
+    renderCoinShop();
+    renderOwned();
+    updateBossBanter();
+    updateHud();
+    showToast(`已载入存档【${state.saveName}】`);
+  }
+
+  function createNewSave(name, tier) {
+    const clean = (name || '').trim() || `债局存档 ${loadAllSaves().length + 1}`;
+    const cfg = TIER_CONFIG[tier] || TIER_CONFIG[1];
+    const save = {
+      id: uid(), name: clean, tier: cfg.id,
+      money: 0, totalEarned: 0, totalFlips: 0,
+      rerollCards: 1, rerollBuyCount: 0, nextCardAt: cfg.cardBaseGoal,
+      won: false, endless: false,
+      relics: {},
+      coinCounts: { copper: 1 }, // 开局只有 1 枚铜板！
+      shopOffers: [],
+      updatedAt: Date.now(),
+    };
+    const saves = loadAllSaves(); saves.unshift(save); saveAllSaves(saves);
+    loadSaveIntoGame(save);
+    persistCurrentSave(true);
+  }
+
+  // ==================== 物理与主循环 ====================
+  function update(dt) {
+    if (!state.inGame) return;
+
+    // 赌桌随资产平滑放大
+    const lvDef = getCurrentTableLevelDef();
+    state.curTableScale += (lvDef.scale - state.curTableScale) * Math.min(1, dt * 3.5);
+    const tb = getTableBounds();
+    const leftPad = (state.relics.fan || 0) > 0 ? 52 : 24;
+
+    if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 20);
+    if (state.comboTimer > 0) { state.comboTimer -= dt; if (state.comboTimer <= 0) state.combo = 0; }
+
+    if ((state.relics.fan || 0) > 0) {
+      state.fanSpin += dt * (9 + (state.relics.fan_speed || 0) * 3.2);
+      state.fanTimer += dt;
+      if (state.fanTimer >= getFanInterval()) { state.fanTimer = 0; triggerFanGust(); }
+    }
+
+    if ((state.relics.offline_bank || 0) > 0) {
+      state.bankTimer += dt;
+      if (state.bankTimer >= 5) {
+        state.bankTimer = 0;
+        const baseVal = COIN_TYPES.reduce((a, d) => a + (state.coinCounts[d.id] || 0) * d.value, 0);
+        const div = baseVal * (state.relics.offline_bank || 0) * getBaseMultiplier() * 0.4;
+        state.money += div; state.totalEarned += div;
+        state.recentEarnings.push({ t: performance.now(), v: div });
+        addFloat(tb.x + tb.w * 0.5, tb.y + 30, `🏦 分红 +${fmtMoney(div)}`, '#34d399', 1.12);
+        checkMilestones();
+      }
+    }
+
+    const magnetOn = (state.relics.magnet || 0) > 0;
+    for (const c of state.coins) {
+      if (c.cooldown > 0) c.cooldown -= dt;
+      if (c.pulse > 0) c.pulse = Math.max(0, c.pulse - dt * 3);
+      if (magnetOn && !c.flipping) {
+        c.vx += ((tb.x + tb.w * 0.5) - c.x) * 0.16 * dt;
+        c.vy += ((tb.y + tb.h * 0.5) - c.y) * 0.16 * dt;
+      }
+      c.x += c.vx * dt; c.y += c.vy * dt;
+      const dmp = Math.pow(0.08, dt); c.vx *= dmp; c.vy *= dmp;
+      c.x = clamp(c.x, tb.x + leftPad, tb.x + tb.w - 24);
+      c.y = clamp(c.y, tb.y + 24, tb.y + tb.h - 24);
+      if (c.flipping) { c.flipT += dt; if (c.flipT >= c.flipDur) finishCoinFlip(c); }
+    }
+
+    for (let i = 0; i < state.coins.length; i++) {
+      for (let j = i + 1; j < state.coins.length; j++) {
+        const a = state.coins[i], b = state.coins[j];
+        const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 0.1;
+        const minD = (COIN_TYPES[a.typeIdx].r + COIN_TYPES[b.typeIdx].r) * 0.88;
+        if (d < minD) {
+          const p = (minD - d) * 0.5, nx = dx / d, ny = dy / d;
+          a.x -= nx * p; a.y -= ny * p; b.x += nx * p; b.y += ny * p;
+        }
+      }
+    }
+
+    // 招财猫（独立选目标 + 防重叠斥力，再也不会两只猫合成一只！）
+    const catSpd = getCatSpeed();
+    const claimedCoins = new Set();
+    for (let ci = 0; ci < state.cats.length; ci++) {
+      const cat = state.cats[ci];
+      cat.bob += dt * (catSpd / 28);
+      if (cat.pawAnim > 0) cat.pawAnim = Math.max(0, cat.pawAnim - dt * 4);
+
+      let best = null, bestSc = -1;
+      for (let k = 0; k < state.coins.length; k++) {
+        const c = state.coins[k];
+        if (c.flipping || c.cooldown > 0) continue;
+        const d = Math.hypot(c.x - cat.x, c.y - cat.y) + 36;
+        // 已被别的猫锁定的硬币大幅降权，鼓励分工追币
+        const claimPenalty = claimedCoins.has(k) ? 0.12 : 1.0;
+        const sc = claimPenalty * (((COIN_TYPES[c.typeIdx].value * (c.stack || 1)) + 1) / (d * 0.015));
+        if (sc > bestSc) { bestSc = sc; best = { c, k }; }
+      }
+
+      if (best) {
+        claimedCoins.add(best.k);
+        const dx = best.c.x - cat.x, dy = best.c.y - cat.y, d = Math.hypot(dx, dy) || 1;
+        if (d > 26) {
+          const vx = (dx / d) * catSpd;
+          cat.x += vx * dt; cat.y += (dy / d) * catSpd * dt;
+          if (Math.abs(vx) > 4) cat.facing = vx >= 0 ? 1 : -1;
+        } else if (flipCoin(best.c, 'cat')) {
+          cat.pawAnim = 1;
+        }
+      } else {
+        // 无可翻硬币时围绕各自区域巡逻散开
+        const ang = cat.bob * 0.5 + ci * 2.1;
+        cat.x += Math.cos(ang) * 26 * dt;
+        cat.y += Math.sin(ang * 0.8) * 22 * dt;
+        cat.facing = Math.cos(ang) >= 0 ? 1 : -1;
+      }
+    }
+    // 猫与猫之间的防重叠分离斥力
+    for (let i = 0; i < state.cats.length; i++) {
+      for (let j = i + 1; j < state.cats.length; j++) {
+        const a = state.cats[i], b = state.cats[j];
+        let dx = b.x - a.x, dy = b.y - a.y;
+        let d = Math.hypot(dx, dy);
+        if (d < 0.01) { dx = 1; dy = 0.2; d = Math.hypot(dx, dy); }
+        const minCatD = 42;
+        if (d < minCatD) {
+          const push = (minCatD - d) * 0.5;
+          const nx = dx / d, ny = dy / d;
+          a.x -= nx * push; a.y -= ny * push;
+          b.x += nx * push; b.y += ny * push;
+        }
+      }
+      state.cats[i].x = clamp(state.cats[i].x, tb.x + leftPad, tb.x + tb.w - 24);
+      state.cats[i].y = clamp(state.cats[i].y, tb.y + 24, tb.y + tb.h - 24);
+    }
+
+    // 陀螺
+    const topSpd = getTopSpeed();
+    for (const top of state.tops) {
+      const s = Math.hypot(top.vx, top.vy) || 1;
+      top.vx = (top.vx / s) * topSpd; top.vy = (top.vy / s) * topSpd;
+      top.x += top.vx * dt; top.y += top.vy * dt; top.spin += dt * 20;
+      if (top.x < tb.x + leftPad) { top.x = tb.x + leftPad; top.vx = Math.abs(top.vx); }
+      if (top.x > tb.x + tb.w - 22) { top.x = tb.x + tb.w - 22; top.vx = -Math.abs(top.vx); }
+      if (top.y < tb.y + 22) { top.y = tb.y + 22; top.vy = Math.abs(top.vy); }
+      if (top.y > tb.y + tb.h - 22) { top.y = tb.y + tb.h - 22; top.vy = -Math.abs(top.vy); }
+      top.trail.push({ x: top.x, y: top.y });
+      if (top.trail.length > 11) top.trail.shift();
+      for (const c of state.coins) {
+        const cr = COIN_TYPES[c.typeIdx].r, d = Math.hypot(c.x - top.x, c.y - top.y);
+        if (d < cr + 17 && flipCoin(c, 'top')) {
+          const nx = (c.x - top.x) / (d || 1), ny = (c.y - top.y) / (d || 1);
+          c.vx += nx * 36; c.vy += ny * 36;
+        }
+      }
+    }
+
+    for (let i = state.windGusts.length - 1; i >= 0; i--) {
+      const g = state.windGusts[i]; g.life -= dt; g.x += g.spd * dt;
+      if (g.life <= 0 || g.x > tb.x + tb.w + 80) state.windGusts.splice(i, 1);
+    }
+    for (let i = state.particles.length - 1; i >= 0; i--) {
+      const p = state.particles[i]; p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.94; p.vy *= 0.94;
+      if (p.life <= 0) state.particles.splice(i, 1);
+    }
+    for (let i = state.ripples.length - 1; i >= 0; i--) {
+      const r = state.ripples[i]; r.life -= dt; r.radius += r.speed * dt;
+      if (r.life <= 0) state.ripples.splice(i, 1);
+    }
+    for (let i = state.floats.length - 1; i >= 0; i--) {
+      const f = state.floats[i]; f.life -= dt; f.y += f.vy * dt; f.vy *= 0.95;
+      if (f.life <= 0) state.floats.splice(i, 1);
+    }
+
+    state.autoSaveTimer += dt;
+    if (state.autoSaveTimer >= 5) { state.autoSaveTimer = 0; persistCurrentSave(true); }
+  }
+
+  // ==================== 精细矢量绘制 ====================
+  function drawTable() {
+    const tb = getTableBounds();
+    const lvDef = getCurrentTableLevelDef();
+
+    // 桌面外部木质/暗金底座阴影
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,0.68)';
+    ctx.shadowBlur = 28;
+    ctx.fillStyle = '#1b1109';
+    ctx.beginPath();
+    ctx.roundRect(tb.x - 10, tb.y - 10, tb.w + 20, tb.h + 20, 28);
+    ctx.fill();
+    ctx.restore();
+
+    // 镶金桌沿
+    ctx.save();
+    const rimGrad = ctx.createLinearGradient(tb.x, tb.y, tb.x + tb.w, tb.y + tb.h);
+    rimGrad.addColorStop(0, lvDef.rim);
+    rimGrad.addColorStop(0.5, '#593b18');
+    rimGrad.addColorStop(1, lvDef.rim);
+    ctx.fillStyle = rimGrad;
+    ctx.beginPath();
+    ctx.roundRect(tb.x - 7, tb.y - 7, tb.w + 14, tb.h + 14, 24);
+    ctx.fill();
+
+    // 绿呢桌面
+    const feltGrad = ctx.createRadialGradient(tb.x + tb.w * 0.5, tb.y + tb.h * 0.5, 20, tb.x + tb.w * 0.5, tb.y + tb.h * 0.5, Math.max(tb.w, tb.h) * 0.72);
+    feltGrad.addColorStop(0, lvDef.felt1);
+    feltGrad.addColorStop(1, lvDef.felt2);
+    ctx.fillStyle = feltGrad;
+    ctx.beginPath();
+    ctx.roundRect(tb.x, tb.y, tb.w, tb.h, 19);
+    ctx.fill();
+
+    if (feltPattern) {
+      ctx.save();
+      ctx.beginPath(); ctx.roundRect(tb.x, tb.y, tb.w, tb.h, 19); ctx.clip();
+      ctx.fillStyle = feltPattern; ctx.fillRect(tb.x, tb.y, tb.w, tb.h);
+      ctx.restore();
+    }
+
+    // 装饰金线与椭圆纹
+    ctx.strokeStyle = 'rgba(244, 196, 93, 0.28)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.roundRect(tb.x + 8, tb.y + 8, tb.w - 16, tb.h - 16, 14); ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(244, 196, 93, 0.14)';
+    ctx.setLineDash([6, 6]);
+    ctx.beginPath(); ctx.ellipse(tb.x + tb.w * 0.5, tb.y + tb.h * 0.5, tb.w * 0.34, tb.h * 0.3, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+  }
+
+  // 精细复古铜制电风扇
+  function drawFan() {
+    if ((state.relics.fan || 0) <= 0) return;
+    const tb = getTableBounds();
+    const fx = tb.x + 22, fy = tb.y + tb.h * 0.5;
+    const ratio = clamp(state.fanTimer / getFanInterval(), 0, 1);
+
+    ctx.save();
+    // 底座
+    ctx.fillStyle = '#3b240e';
+    ctx.strokeStyle = '#d4a24c';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.roundRect(fx - 18, fy - 34, 34, 68, 12); ctx.fill(); ctx.stroke();
+
+    // 金属风扇网罩阴影
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath(); ctx.arc(fx, fy, 18, 0, Math.PI * 2); ctx.fill();
+
+    // 4片弯曲扇叶
+    ctx.save();
+    ctx.translate(fx, fy);
+    ctx.rotate(state.fanSpin);
+    for (let i = 0; i < 4; i++) {
+      ctx.rotate(Math.PI / 2);
+      const bg = ctx.createLinearGradient(0, 0, 12, -12);
+      bg.addColorStop(0, 'rgba(186,230,253,0.92)');
+      bg.addColorStop(1, 'rgba(56,189,248,0.45)');
+      ctx.fillStyle = bg;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.quadraticCurveTo(9, -6, 13, -13);
+      ctx.quadraticCurveTo(3, -15, 0, -4);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // 网罩辐射铁丝
+    ctx.strokeStyle = 'rgba(212, 162, 76, 0.55)';
+    ctx.lineWidth = 1;
+    for (let i = 0; i < 6; i++) {
+      const a = (Math.PI * i) / 3;
+      ctx.beginPath();
+      ctx.moveTo(fx + Math.cos(a) * -17, fy + Math.sin(a) * -17);
+      ctx.lineTo(fx + Math.cos(a) * 17, fy + Math.sin(a) * 17);
+      ctx.stroke();
+    }
+
+    // 中心铜轴
+    ctx.fillStyle = '#f4c45d';
+    ctx.beginPath(); ctx.arc(fx, fy, 4.5, 0, Math.PI * 2); ctx.fill();
+
+    // 充能进度外环
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(fx, fy, 20, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * ratio); ctx.stroke();
+
+    // 倒计时读数
+    ctx.fillStyle = '#bae6fd';
+    ctx.font = '800 9.5px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(Math.max(0, getFanInterval() - state.fanTimer).toFixed(1) + 's', fx, fy + 44);
+    ctx.restore();
+  }
+
+  // 精细硬币（锯齿滚边、金属高光、立体厚度、合并角标）
+  function drawCoin(c) {
+    const def = COIN_TYPES[c.typeIdx];
+    const p = c.flipping ? c.flipT / c.flipDur : 0;
+    const h = c.flipping ? Math.sin(p * Math.PI) * 52 : 0;
+    const spinCos = c.flipping ? Math.cos(c.flipT * c.spinRate) : 1;
+    const sx = c.flipping ? Math.max(0.14, Math.abs(spinCos)) : 1 + c.pulse * 0.14;
+    const sy = c.flipping ? 1 + h * 0.004 : 1 + c.pulse * 0.14;
+
+    ctx.save();
+    // 软接触阴影
+    ctx.fillStyle = `rgba(0,0,0,${c.flipping ? 0.22 : 0.45})`;
+    ctx.beginPath(); ctx.ellipse(c.x, c.y + def.r * 0.66, def.r * (1 - h * 0.004), def.r * 0.34, 0, 0, Math.PI * 2); ctx.fill();
+
+    ctx.translate(c.x, c.y - h);
+    ctx.scale(sx, sy);
+
+    // 立体厚度边沿
+    ctx.fillStyle = def.c2;
+    ctx.beginPath(); ctx.arc(0, 3.2, def.r, 0, Math.PI * 2); ctx.fill();
+
+    // 主体金属径向渐变
+    const g = ctx.createRadialGradient(-def.r * 0.32, -def.r * 0.34, 2, 0, 0, def.r);
+    g.addColorStop(0, def.rim);
+    g.addColorStop(0.28, def.c1);
+    g.addColorStop(1, def.c2);
+    ctx.beginPath(); ctx.arc(0, 0, def.r, 0, Math.PI * 2); ctx.fillStyle = g; ctx.fill();
+
+    // 锯齿压纹边圈
+    ctx.strokeStyle = def.rim;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(0,0,0,0.22)';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([2, 3]);
+    ctx.beginPath(); ctx.arc(0, 0, def.r - 2.6, 0, Math.PI * 2); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // 内圈浮雕环
+    ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.arc(0, 0, def.r * 0.72, 0, Math.PI * 2); ctx.stroke();
+
+    // 弧形高光
+    ctx.fillStyle = 'rgba(255,255,255,0.24)';
+    ctx.beginPath(); ctx.ellipse(-def.r * 0.25, -def.r * 0.38, def.r * 0.42, def.r * 0.16, -0.5, 0, Math.PI * 2); ctx.fill();
+
+    // 刻字
+    const txt = c.flipping ? (spinCos >= 0 ? '正' : '反') : (c.result === 'heads' ? '正' : def.label);
+    ctx.fillStyle = (c.typeIdx === 2 || c.typeIdx === 4) ? '#0f172a' : '#fffdf5';
+    ctx.font = `900 ${Math.round(def.r * 0.64)}px system-ui, sans-serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(txt, 0, 1);
+
+    ctx.restore();
+
+    // 合并角标（无尽模式保流畅）
+    if ((c.stack || 1) > 1 && !c.flipping) {
+      const lbl = c.stack >= 10000 ? '×' + (c.stack / 10000).toFixed(1) + '万' : '×' + c.stack;
+      ctx.save();
+      ctx.font = '800 9px system-ui, sans-serif';
+      const bw = Math.max(24, Math.ceil(ctx.measureText(lbl).width + 10));
+      const bx = c.x + def.r * 0.25;
+      const by = c.y - def.r * 1.18;
+      ctx.fillStyle = '#7c3aed';
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.roundRect(bx, by, bw, 14, 7); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fff';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(lbl, bx + bw * 0.5, by + 7.5);
+      ctx.restore();
+    }
+  }
+
+  // 精细插画级招财猫
+  function drawCat(cat) {
+    ctx.save();
+    ctx.translate(cat.x, cat.y + Math.sin(cat.bob) * 2.4);
+    ctx.scale(cat.facing, 1);
+
+    // 接地阴影
+    ctx.fillStyle = 'rgba(0,0,0,0.34)';
+    ctx.beginPath(); ctx.ellipse(0, 15, 16, 6, 0, 0, Math.PI * 2); ctx.fill();
+
+    // 蓬松尾巴
+    ctx.strokeStyle = cat.pal.stripe; ctx.lineWidth = 5.5; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-12, 4); ctx.quadraticCurveTo(-24, -4, -19, -15 + Math.sin(cat.bob * 2) * 3); ctx.stroke();
+    ctx.strokeStyle = cat.pal.body; ctx.lineWidth = 3.2;
+    ctx.beginPath(); ctx.moveTo(-12, 4); ctx.quadraticCurveTo(-24, -4, -19, -15 + Math.sin(cat.bob * 2) * 3); ctx.stroke();
+
+    // 身体渐变
+    const bg = ctx.createRadialGradient(-4, -3, 2, 0, 2, 16);
+    bg.addColorStop(0, '#fff7ed');
+    bg.addColorStop(0.55, cat.pal.body);
+    bg.addColorStop(1, cat.pal.stripe);
+    ctx.fillStyle = bg; ctx.strokeStyle = '#3b240c'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.ellipse(0, 2, 15, 12.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+    // 耳朵与内耳
+    ctx.fillStyle = cat.pal.body;
+    ctx.beginPath();
+    ctx.moveTo(-10, -5); ctx.lineTo(-13, -17); ctx.lineTo(-2, -10); ctx.closePath();
+    ctx.moveTo(10, -5);  ctx.lineTo(13, -17);  ctx.lineTo(2, -10);  ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = cat.pal.ear;
+    ctx.beginPath();
+    ctx.moveTo(-9, -7); ctx.lineTo(-10.5, -14); ctx.lineTo(-4, -9.5); ctx.closePath();
+    ctx.moveTo(9, -7);  ctx.lineTo(10.5, -14);  ctx.lineTo(4, -9.5);  ctx.closePath();
+    ctx.fill();
+
+    // 额头花纹
+    ctx.strokeStyle = cat.pal.stripe; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(-3, -9); ctx.lineTo(-1, -5); ctx.moveTo(0, -10); ctx.lineTo(0, -5); ctx.moveTo(3, -9); ctx.lineTo(1, -5); ctx.stroke();
+
+    // 眼睛高光与粉鼻
+    ctx.fillStyle = '#111827';
+    ctx.beginPath(); ctx.arc(-4.8, -0.5, 2.2, 0, Math.PI * 2); ctx.arc(4.8, -0.5, 2.2, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.arc(-5.4, -1.2, 0.8, 0, Math.PI * 2); ctx.arc(4.2, -1.2, 0.8, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fb7185';
+    ctx.beginPath(); ctx.arc(0, 2.2, 1.6, 0, Math.PI * 2); ctx.fill();
+
+    // 胡须
+    ctx.strokeStyle = 'rgba(30,41,59,0.55)'; ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    ctx.moveTo(-7, 2); ctx.lineTo(-15, 0.5); ctx.moveTo(-7, 4); ctx.lineTo(-14, 5);
+    ctx.moveTo(7, 2); ctx.lineTo(15, 0.5); ctx.moveTo(7, 4); ctx.lineTo(14, 5);
+    ctx.stroke();
+
+    // 红项圈与金铃铛
+    ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 3.2;
+    ctx.beginPath(); ctx.moveTo(-9, 9); ctx.quadraticCurveTo(0, 11.5, 9, 9); ctx.stroke();
+    ctx.fillStyle = '#fde047'; ctx.strokeStyle = '#92400e'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(0, 10.5, 3.3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+    // 拍币爪击弧光
+    if (cat.pawAnim > 0) {
+      ctx.strokeStyle = `rgba(255, 248, 220, ${cat.pawAnim})`;
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(15, 2, 10 + (1 - cat.pawAnim) * 10, -0.85, 0.85); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // 精细合金旋风陀螺（战斗陀螺质感）
+  function drawTop(top) {
+    if (top.trail.length > 1) {
+      ctx.save();
+      for (let i = 1; i < top.trail.length; i++) {
+        const a = i / top.trail.length;
+        ctx.strokeStyle = `hsla(${top.hue}, 95%, 65%, ${a * 0.42})`;
+        ctx.lineWidth = a * 9; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(top.trail[i - 1].x, top.trail[i - 1].y); ctx.lineTo(top.trail[i].x, top.trail[i].y); ctx.stroke();
+      }
+      ctx.restore();
+    }
+    ctx.save();
+    ctx.translate(top.x, top.y);
+    ctx.fillStyle = 'rgba(0,0,0,0.34)';
+    ctx.beginPath(); ctx.ellipse(0, 12, 14, 5, 0, 0, Math.PI * 2); ctx.fill();
+
+    ctx.rotate(top.spin);
+    // 8齿外刃金属环
+    ctx.fillStyle = '#cbd5e1';
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    for (let i = 0; i < 16; i++) {
+      const a = (Math.PI * 2 * i) / 16;
+      const r = i % 2 === 0 ? 18 : 13.5;
+      if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r); else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+    }
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+
+    // 阳极氧化能量环
+    ctx.fillStyle = `hsl(${top.hue}, 88%, 52%)`;
+    ctx.beginPath(); ctx.arc(0, 0, 11.5, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.65)'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(0, 0, 8.5, 0, Math.PI * 1.3); ctx.stroke();
+
+    // 核心宝石轴
+    const cg = ctx.createRadialGradient(-2, -2, 1, 0, 0, 5.5);
+    cg.addColorStop(0, '#fff'); cg.addColorStop(1, `hsl(${(top.hue + 40) % 360}, 95%, 55%)`);
+    ctx.fillStyle = cg;
+    ctx.beginPath(); ctx.arc(0, 0, 5.2, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
+  function render() {
+    ctx.clearRect(0, 0, W, H);
+    ctx.save();
+    if (state.shake > 0.2) ctx.translate(rand(-state.shake, state.shake), rand(-state.shake, state.shake));
+    drawTable();
+    drawFan();
+
+    for (const g of state.windGusts) {
+      const a = clamp(g.life / g.maxLife, 0, 1);
+      ctx.strokeStyle = `rgba(186, 230, 253, ${a * 0.65})`;
+      ctx.lineWidth = 2.6; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(g.x - g.len, g.y); ctx.lineTo(g.x, g.y); ctx.stroke();
+    }
+    for (const r of state.ripples) {
+      ctx.strokeStyle = `rgba(244, 196, 93, ${(r.life / r.maxLife) * 0.55})`;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.arc(r.x, r.y, r.radius, 0, Math.PI * 2); ctx.stroke();
+    }
+
+    state.coins.filter(c => !c.flipping).forEach(drawCoin);
+    state.cats.forEach(drawCat);
+    state.tops.forEach(drawTop);
+    state.coins.filter(c => c.flipping).forEach(drawCoin);
+
+    for (const p of state.particles) {
+      ctx.globalAlpha = clamp(p.life / p.maxLife, 0, 1);
+      ctx.fillStyle = p.color;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    for (const f of state.floats) {
+      ctx.save();
+      ctx.globalAlpha = clamp(f.life / f.maxLife, 0, 1);
+      ctx.font = `800 ${Math.round((W < 500 ? 11.5 : 13) * f.scale)}px system-ui, sans-serif`;
+      ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.72)';
+      ctx.strokeText(f.text, f.x, f.y); ctx.fillStyle = f.color; ctx.fillText(f.text, f.x, f.y);
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  function loop(ts) {
+    if (!state.lastTime) state.lastTime = ts;
+    const dt = Math.min(0.05, (ts - state.lastTime) / 1000);
+    state.lastTime = ts;
+    update(dt); render();
+    state.hudTimer += dt;
+    if (state.hudTimer >= 0.1) { state.hudTimer = 0; if (state.inGame) updateHud(); }
+    state.rafId = requestAnimationFrame(loop);
+  }
+
+  // ==================== 点击：默认单翻 1 枚 ====================
+  canvas.addEventListener('pointerdown', (e) => {
+    if (!state.inGame) return;
+    Sound.init();
+    const rect = canvas.getBoundingClientRect();
+    const x = e.clientX - rect.left, y = e.clientY - rect.top;
+    const aoe = getClickRadius();
+    if (aoe <= 0) {
+      let hit = null, minD = 99999;
+      for (const c of state.coins) {
+        if (c.flipping || c.cooldown > 0) continue;
+        const d = Math.hypot(c.x - x, c.y - y);
+        if (d <= COIN_TYPES[c.typeIdx].r + 18 && d < minD) { minD = d; hit = c; }
+      }
+      if (hit) flipCoin(hit, 'manual');
+    } else {
+      state.ripples.push({ x, y, radius: 12, speed: 240, life: 0.28, maxLife: 0.28 });
+      for (const c of state.coins) {
+        if (Math.hypot(c.x - x, c.y - y) <= aoe + COIN_TYPES[c.typeIdx].r * 0.6) flipCoin(c, 'manual');
+      }
+    }
+  });
+
+  // ==================== 选项卡与按钮 ====================
+  function switchTab(name) {
+    ['Shop', 'Coin', 'Owned'].forEach(k => {
+      const active = k.toLowerCase() === name;
+      $('tab' + k + 'Btn').classList.toggle('active', active);
+      $(k.toLowerCase() + 'View').classList.toggle('hidden', !active);
+    });
+    if (name === 'shop') renderShop();
+    else if (name === 'coin') renderCoinShop();
+    else renderOwned();
+  }
+  function flipTableAll() {
+    if (!state.inGame) return;
+    Sound.init();
+    const tb = getTableBounds();
+    let count = 0;
+    for (const c of state.coins) {
+      if (flipCoin(c, 'manual')) {
+        c.vx += rand(-24, 24);
+        c.vy += rand(-24, 24);
+        count++;
+      }
+    }
+    if (count > 0) {
+      Sound.flip(Math.min(5, Math.floor(count / 3)));
+      state.shake = Math.min(7, state.shake + 2.8);
+      state.ripples.push({ x: tb.x + tb.w * 0.5, y: tb.y + tb.h * 0.5, radius: 18, speed: 440, life: 0.38, maxLife: 0.38 });
+    }
+  }
+  $('flipTableBtn').addEventListener('click', flipTableAll);
+
+  $('tabShopBtn').addEventListener('click', () => switchTab('shop'));
+  $('tabCoinBtn').addEventListener('click', () => switchTab('coin'));
+  $('tabOwnedBtn').addEventListener('click', () => switchTab('owned'));
+
+  $('useRerollBtn').addEventListener('click', useRerollCard);
+  $('buyRerollBtn').addEventListener('click', buyRerollCard);
+  $('saveNowBtn').addEventListener('click', () => persistCurrentSave(false));
+  $('muteBtn').addEventListener('click', () => {
+    Sound.muted = !Sound.muted;
+    $('muteBtn').textContent = Sound.muted ? '🔇' : '🔊';
+    const m = loadMeta(); m.muted = Sound.muted; saveMeta(m);
+  });
+
+  $('menuBtn').addEventListener('click', () => {
+    if (state.inGame) persistCurrentSave(true);
+    renderMainMenu(); $('mainMenuOverlay').classList.remove('hidden');
+  });
+  $('resumeCurrentBtn').addEventListener('click', () => $('mainMenuOverlay').classList.add('hidden'));
+  $('openNewSaveBtn').addEventListener('click', () => {
+    $('newSaveName').value = ''; $('newSaveOverlay').classList.remove('hidden');
+    setTimeout(() => $('newSaveName').focus(), 40);
+  });
+  $('cancelNewSaveBtn').addEventListener('click', () => $('newSaveOverlay').classList.add('hidden'));
+  document.querySelectorAll('#tierSelectGrid .tier-opt').forEach(el => {
+    el.addEventListener('click', () => {
+      document.querySelectorAll('#tierSelectGrid .tier-opt').forEach(x => x.classList.remove('selected'));
+      el.classList.add('selected'); pendingNewTier = Number(el.dataset.tier);
+    });
+  });
+  $('confirmNewSaveBtn').addEventListener('click', () => createNewSave($('newSaveName').value, pendingNewTier));
+
+  $('cancelRenameBtn').addEventListener('click', () => $('renameOverlay').classList.add('hidden'));
+  $('confirmRenameBtn').addEventListener('click', () => {
+    const nn = ($('renameInput').value || '').trim();
+    if (!nn || !renameTargetId) return;
+    const saves = loadAllSaves(), s = saves.find(x => x.id === renameTargetId);
+    if (s) { s.name = nn; s.updatedAt = Date.now(); saveAllSaves(saves); if (state.saveId === s.id) { state.saveName = nn; updateHud(); } showToast('✏️ 存档已重命名'); }
+    $('renameOverlay').classList.add('hidden'); renderMainMenu();
+  });
+
+  $('cancelDeleteBtn').addEventListener('click', () => $('deleteOverlay').classList.add('hidden'));
+  $('confirmDeleteBtn').addEventListener('click', () => {
+    if (!deleteTargetId) return;
+    saveAllSaves(loadAllSaves().filter(x => x.id !== deleteTargetId));
+    if (state.saveId === deleteTargetId) { state.inGame = false; state.saveId = null; $('resumeCurrentBtn').classList.add('hidden'); }
+    deleteTargetId = null; $('deleteOverlay').classList.add('hidden'); renderMainMenu(); showToast('🗑️ 存档已删除');
+  });
+
+  $('openCodexBtn').addEventListener('click', () => {
+    $('codexCoins').innerHTML = COIN_TYPES.map(c => `<div class="codex-card"><strong>${c.name} (${fmtMoney(c.value)})</strong><div>${TIER_CONFIG[c.tier].name} · 限购${c.limit}枚${c.headsBonus ? ` · 正面+${Math.round(c.headsBonus * 100)}%` : ''}</div></div>`).join('');
+    $('codexRelics').innerHTML = getRelicDefs(3).map(d => `<div class="codex-card"><strong>${d.icon} ${d.name}</strong><div>${d.desc}</div></div>`).join('');
+    $('codexOverlay').classList.remove('hidden');
+  });
+  $('closeCodexBtn').addEventListener('click', () => $('codexOverlay').classList.add('hidden'));
+
+  $('continueEndlessBtn').addEventListener('click', () => {
+    state.endless = true;
+    $('winOverlay').classList.add('hidden');
+    rollShopOffers();
+    renderShop(); renderCoinShop(); renderOwned(); updateBossBanter(); updateHud();
+    persistCurrentSave(true);
+    showToast('♾️ 已进入无尽模式！所有硬币与道具无上限！');
+  });
+  $('winToMenuBtn').addEventListener('click', () => { $('winOverlay').classList.add('hidden'); renderMainMenu(); $('mainMenuOverlay').classList.remove('hidden'); });
+
+  function renderMainMenu() {
+    const saves = loadAllSaves().sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+    const meta = loadMeta();
+    const last = saves.find(s => s.id === meta.lastSaveId) || saves[0];
+    const lb = $('continueLastBtn');
+    if (last) { lb.disabled = false; lb.textContent = `▶️ 继续：${last.name}`; lb.onclick = () => loadSaveIntoGame(last); }
+    else { lb.disabled = true; lb.textContent = '▶️ 暂无存档'; lb.onclick = null; }
+
+    const list = $('saveList'); list.innerHTML = '';
+    if (saves.length === 0) {
+      list.innerHTML = '<div class="empty-state">还没有存档，点击上方「➕ 新建存档」从 1 枚铜板开始吧！</div>';
+      return;
+    }
+    saves.forEach(s => {
+      const cfg = TIER_CONFIG[s.tier] || TIER_CONFIG[1];
+      const pct = clamp(((s.money || 0) / cfg.goal) * 100, 0, 100);
+      const rc = Object.values(s.relics || {}).reduce((a, b) => a + b, 0);
+      const cc = Object.values(s.coinCounts || { copper: 1 }).reduce((a, b) => a + b, 0);
+      const card = document.createElement('div');
+      card.className = `save-card ${s.id === state.saveId ? 'active-save' : ''}`;
+      card.innerHTML = `
+        <div class="save-info">
+          <div class="save-title">
+            <span>${s.name}</span>
+            <span class="tier-badge-sm" style="font-size:10px;">[${cfg.name}]</span>
+            ${s.endless ? '<span class="endless-badge">无尽</span>' : s.won ? '<span style="font-size:10px;color:#34d399;">✓ 已通关</span>' : ''}
+          </div>
+          <div class="save-meta">筹码 ${fmtMoney(s.money || 0)} (${pct.toFixed(pct < 1 ? 2 : 1)}%) · 硬币 ${cc} · 道具 ${rc} · ${fmtTime(s.updatedAt)}</div>
+        </div>
+        <div class="save-btns">
+          <button class="btn-mini btn-use-card" data-act="load">进入</button>
+          <button class="btn-mini" style="background:rgba(255,255,255,0.12);color:#fff;" data-act="rename">重命名</button>
+          <button class="btn-mini" style="background:rgba(239,68,68,0.22);color:#fca5a5;" data-act="del">删除</button>
+        </div>
+      `;
+      card.querySelector('[data-act="load"]').addEventListener('click', () => loadSaveIntoGame(s));
+      card.querySelector('[data-act="rename"]').addEventListener('click', () => { renameTargetId = s.id; $('renameInput').value = s.name; $('renameOverlay').classList.remove('hidden'); });
+      card.querySelector('[data-act="del"]').addEventListener('click', () => { deleteTargetId = s.id; $('deleteTargetText').textContent = `确定删除存档【${s.name}】吗？`; $('deleteOverlay').classList.remove('hidden'); });
+      list.appendChild(card);
+    });
+  }
+
+  window.addEventListener('keydown', (e) => {
+    if (e.target.tagName === 'INPUT') return;
+    if (e.code === 'Space' && state.inGame) { e.preventDefault(); flipTableAll(); }
+    else if (e.key === 'm' || e.key === 'M') $('muteBtn').click();
+    else if ((e.key === 'r' || e.key === 'R') && state.inGame) useRerollCard();
+    else if (e.key === 'Escape' && state.inGame) $('menuBtn').click();
+  });
+
+  window.addEventListener('resize', resize);
+  window.addEventListener('load', () => {
+    const m = loadMeta(); Sound.muted = !!m.muted; $('muteBtn').textContent = Sound.muted ? '🔇' : '🔊';
+    resize(); renderMainMenu();
+    if (state.rafId) cancelAnimationFrame(state.rafId);
+    state.rafId = requestAnimationFrame(loop);
+  });
+})();
+</script>
+</body>
+</html>
